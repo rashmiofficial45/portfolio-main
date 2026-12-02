@@ -1,0 +1,92 @@
+"use client";
+
+import { useReducedMotion } from "motion/react";
+import { useAnimate } from "motion/react-mini";
+import { useTheme } from "next-themes";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import PortfolioSearch from "@/components/PortfolioSearch";
+import ThemeToggle from "@/components/ThemeToggle";
+
+const shortcutStorageKey = "portfolio-theme-shortcut";
+
+export default function PortfolioControls() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const [fadeLayer, animate] = useAnimate<HTMLSpanElement>();
+  const fading = useRef(false);
+  const [shortcutEnabled, setShortcutEnabled] = useState(true);
+
+  useEffect(() => {
+    try {
+      setShortcutEnabled(localStorage.getItem(shortcutStorageKey) !== "off");
+    } catch {
+      // The shortcut remains available when storage is blocked.
+    }
+  }, []);
+
+  function toggleShortcut() {
+    const enabled = !shortcutEnabled;
+    setShortcutEnabled(enabled);
+    try {
+      localStorage.setItem(shortcutStorageKey, enabled ? "on" : "off");
+    } catch {
+      // The preference still applies for the current page.
+    }
+  }
+
+  const toggleTheme = useCallback(async () => {
+    if (fading.current) return;
+
+    const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
+    const layer = fadeLayer.current;
+    if (!layer || typeof layer.animate !== "function") {
+      setTheme(nextTheme);
+      return;
+    }
+
+    fading.current = true;
+    try {
+      await animate(layer, { opacity: 1 }, { duration: reduceMotion ? 0.08 : 0.42, ease: "easeInOut" });
+      flushSync(() => setTheme(nextTheme));
+      await animate(layer, { opacity: 0 }, { duration: reduceMotion ? 0.12 : 0.68, ease: "easeInOut" });
+    } catch {
+      setTheme(nextTheme);
+    } finally {
+      layer.style.opacity = "0";
+      fading.current = false;
+    }
+  }, [animate, fadeLayer, reduceMotion, resolvedTheme, setTheme]);
+
+  useEffect(() => {
+    if (!shortcutEnabled) return;
+
+    function handleShortcut(event: KeyboardEvent) {
+      if (event.key.toLowerCase() !== "d" || event.defaultPrevented || event.repeat ||
+        event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+
+      const target = event.target;
+      if (target instanceof HTMLElement &&
+        (target.closest("input, textarea, select, [role='textbox']") || target.isContentEditable)) return;
+      if (document.querySelector("dialog[open]")) return;
+
+      event.preventDefault();
+      void toggleTheme();
+    }
+
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [shortcutEnabled, toggleTheme]);
+
+  return (
+    <div className="toolbar">
+      <PortfolioSearch
+        onToggleTheme={toggleTheme}
+        shortcutEnabled={shortcutEnabled}
+        onToggleShortcut={toggleShortcut}
+      />
+      <ThemeToggle onToggle={toggleTheme} shortcutEnabled={shortcutEnabled} />
+      <span ref={fadeLayer} className="theme-fade" aria-hidden="true" />
+    </div>
+  );
+}
