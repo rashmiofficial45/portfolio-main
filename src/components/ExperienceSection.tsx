@@ -1,45 +1,63 @@
-import { ChevronDown, Code2 } from "lucide-react";
+import { Building2, ChevronDown, Code2 } from "lucide-react";
+import type { CSSProperties } from "react";
+import { experience } from "@/data/experience";
 
-const technologies = ["React", "TypeScript", "React Query", "Tailwind CSS", "Redis", "WebSockets", "CI/CD"];
+const monthAndYear = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+
+function ExperienceDate({ date }: { date: string }) {
+  return <time dateTime={date}>{monthAndYear.format(new Date(`${date}-01T00:00:00Z`))}</time>;
+}
 
 export default function ExperienceSection() {
   return (
-    <section id="experience" className="portfolio-section" aria-labelledby="experience-title">
-      <div className="section-heading"><h2 id="experience-title">Experience</h2></div>
-      <article className="experience-entry" aria-labelledby="experience-employer">
-        <header className="experience-employer">
-          <span className="experience-brand" aria-hidden="true" />
-          <h3 id="experience-employer">Accenture</h3>
-          <span className="experience-location">Bhubaneswar, India</span>
-        </header>
-        <details className="experience-role" open>
-          <summary className="experience-summary">
-            <span className="experience-marker">
-              <Code2 size={18} aria-hidden="true" />
-            </span>
-            <span className="experience-role-text">
-              <span className="experience-role-title">Associate Software Engineer</span>
-              <span className="experience-dates"><time dateTime="2023-07">July 2023</time> – Present</span>
-            </span>
-            <ChevronDown className="experience-chevron" size={17} aria-hidden="true" />
-          </summary>
-          <div className="experience-details">
-            <p className="experience-overview">
-              Built a healthcare app for patients, clinicians, and administrators with single sign-on and role-based access.
-            </p>
-            <ul className="experience-achievements">
-              <li>45% fewer redundant API calls and 35% faster time to interactive with React Query caching and client-side state management.</li>
-              <li>50% faster API responses through Redis caching and database indexing.</li>
-              <li>20+ reusable, accessible components in TypeScript and Tailwind CSS, helping the app reach a Lighthouse score of 98+.</li>
-              <li>40% less manual work across three dashboards after integrating WebSocket and REST APIs.</li>
-              <li>40% shorter release cycles with automated Jest and Vitest checks and 80%+ test coverage.</li>
-            </ul>
-            <ul className="technology-list" aria-label="Technologies used at Accenture">
-              {technologies.map(technology => <li key={technology}>{technology}</li>)}
-            </ul>
-          </div>
-        </details>
-      </article>
-    </section>
+    <>
+      {experience.map(({ id, employer, location, brand, roles }, employerIndex) => (
+        <article className="experience-entry" key={id} aria-labelledby={`experience-employer-${id}`}>
+          <header className="experience-employer">
+            {brand ? (
+              <span
+                className="experience-brand"
+                aria-hidden="true"
+                data-branded=""
+                style={{
+                  "--experience-brand-logo": `url(${brand.logo})`,
+                  "--experience-brand-color": brand.hoverColor,
+                  "--experience-brand-offset": brand.offset,
+                } as CSSProperties}
+              />
+            ) : (
+              <span className="experience-brand" aria-hidden="true"><Building2 size={17} /></span>
+            )}
+            <h3 id={`experience-employer-${id}`}>{employer}</h3>
+            <span className="experience-location">{location}</span>
+          </header>
+          {roles.map(({ id: roleId, title, startDate, endDate, overview, achievements, technologies }, roleIndex) => (
+            <details className="experience-role" key={roleId} open={employerIndex === 0 && roleIndex === 0}>
+              <summary className="experience-summary">
+                <span className="experience-marker">
+                  <Code2 size={18} aria-hidden="true" />
+                </span>
+                <span className="experience-role-text">
+                  <span className="experience-role-title">{title}</span>
+                  <span className="experience-dates">
+                    <ExperienceDate date={startDate} /> – {endDate ? <ExperienceDate date={endDate} /> : "Present"}
+                  </span>
+                </span>
+                <ChevronDown className="experience-chevron" size={17} aria-hidden="true" />
+              </summary>
+              <div className="experience-details">
+                <p className="experience-overview">{overview}</p>
+                <ul className="experience-achievements">
+                  {achievements.map(achievement => <li key={achievement}>{achievement}</li>)}
+                </ul>
+                <ul className="technology-list" aria-label={`Technologies used at ${employer}`}>
+                  {technologies.map(technology => <li key={technology}>{technology}</li>)}
+                </ul>
+              </div>
+            </details>
+          ))}
+        </article>
+      ))}
+    </>
   );
 }

@@ -1,36 +1,30 @@
 "use client";
 
 import {
-  ArrowUpRight, BadgeCheck, BriefcaseBusiness, ChevronRight, Code2, Download, FolderOpen, Github,
-  House, Keyboard, Linkedin, Mail, Moon, Search, UserRound, X, type LucideIcon,
+  ArrowUpRight, ChevronRight, Download, Github, House, Keyboard, Linkedin, Moon, Search, X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { resume } from "@/data/profile";
 
-type Command = {
+type CommandLabel = {
   label: string;
-  icon: LucideIcon;
+  icon: ReactNode;
   keywords?: string;
-} & (
-  | { href: string; download?: string; external?: boolean }
-  | { run: () => void; shortcut?: string; pressed?: boolean }
-);
+};
 
-const pages: Command[] = [
-  { label: "Home", href: "#top", icon: House, keywords: "profile introduction" },
-  { label: "About", href: "#about", icon: UserRound, keywords: "bio introduction" },
-  { label: "Projects", href: "#projects", icon: FolderOpen, keywords: "selected work apps portfolio" },
-  { label: "Experience", href: "#experience", icon: BriefcaseBusiness, keywords: "employment jobs accenture" },
-  { label: "Tech stack", href: "#skills", icon: Code2, keywords: "skills frameworks frontend backend infrastructure" },
-  { label: "Certifications", href: "#certifications", icon: BadgeCheck, keywords: "certificates credentials anthropic claude aws google cloud gcp 100xdevs meta coursera" },
-  { label: "GitHub activity", href: "#activity", icon: Github, keywords: "calendar contributions commits" },
-  { label: "Contact", href: "#contact", icon: Mail, keywords: "email phone" },
-];
+export type SectionSearchLink = CommandLabel & { href: string };
 
-const links: Command[] = [
-  { label: "Download resume", href: resume.href, download: resume.filename, icon: Download, keywords: "cv pdf" },
-  { label: "GitHub profile", href: "https://github.com/rashmiofficial45", external: true, icon: Github },
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/rashmi-ranjan-parija/", external: true, icon: Linkedin },
+type LinkCommand = SectionSearchLink & { download?: string; external?: boolean };
+type Command = LinkCommand | (CommandLabel & { run: () => void; shortcut?: string; pressed?: boolean });
+
+const homeLink: SectionSearchLink = {
+  label: "Home", href: "#top", icon: <House size={17} aria-hidden="true" />, keywords: "profile introduction",
+};
+
+const links: LinkCommand[] = [
+  { label: "Download resume", href: resume.href, download: resume.filename, icon: <Download size={17} aria-hidden="true" />, keywords: "cv pdf" },
+  { label: "GitHub profile", href: "https://github.com/rashmiofficial45", external: true, icon: <Github size={17} aria-hidden="true" /> },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/rashmi-ranjan-parija/", external: true, icon: <Linkedin size={17} aria-hidden="true" /> },
 ];
 
 function normalizeSearch(text: string) {
@@ -38,24 +32,25 @@ function normalizeSearch(text: string) {
 }
 
 type PortfolioSearchProps = {
+  sectionLinks: SectionSearchLink[];
   onToggleTheme: () => void;
   shortcutEnabled: boolean;
   onToggleShortcut: () => void;
 };
 
-export default function PortfolioSearch({ onToggleTheme, shortcutEnabled, onToggleShortcut }: PortfolioSearchProps) {
+export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutEnabled, onToggleShortcut }: PortfolioSearchProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const terms = normalizeSearch(query).split(/\s+/);
   const groups: { title: string; commands: Command[] }[] = [
-    { title: "Jump to", commands: pages },
+    { title: "Jump to", commands: [homeLink, ...sectionLinks] },
     { title: "Links", commands: links },
     {
       title: "Preferences",
       commands: [
-        { label: "Switch theme", icon: Moon, keywords: "appearance dark light mode", run: onToggleTheme, shortcut: shortcutEnabled ? "D" : undefined },
-        { label: "Single-key theme shortcut", icon: Keyboard, keywords: "enable disable keyboard hotkeys", run: onToggleShortcut, pressed: shortcutEnabled },
+        { label: "Switch theme", icon: <Moon size={17} aria-hidden="true" />, keywords: "appearance dark light mode", run: onToggleTheme, shortcut: shortcutEnabled ? "D" : undefined },
+        { label: "Single-key theme shortcut", icon: <Keyboard size={17} aria-hidden="true" />, keywords: "enable disable keyboard hotkeys", run: onToggleShortcut, pressed: shortcutEnabled },
       ],
     },
   ];
@@ -168,11 +163,10 @@ export default function PortfolioSearch({ onToggleTheme, shortcutEnabled, onTogg
               <h2>{title}</h2>
               <ul aria-label={title}>
                 {commands.map((command) => {
-                  const Icon = command.icon;
-                  const label = <><Icon size={17} aria-hidden="true" /><span>{command.label}</span></>;
+                  const label = <>{command.icon}<span>{command.label}</span></>;
 
                   return (
-                    <li key={command.label}>
+                    <li key={"href" in command ? command.href : command.label}>
                       {"href" in command ? (
                         <a
                           className="search-result"

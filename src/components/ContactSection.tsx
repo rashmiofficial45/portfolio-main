@@ -17,8 +17,7 @@ const socialLinks = [
 
 export default function ContactSection() {
   return (
-    <section id="contact" className="portfolio-section" aria-labelledby="contact-title">
-      <div className="section-heading"><h2 id="contact-title">Contact</h2></div>
+    <>
       <ul className="contact-links">
         {contactMethods.map(({ name, label, value, href, text, icon: Icon }) => (
           <li className="contact-method" key={name}>
@@ -34,7 +33,7 @@ export default function ContactSection() {
         ))}
       </ul>
       <FollowMe />
-    </section>
+    </>
   );
 }
 

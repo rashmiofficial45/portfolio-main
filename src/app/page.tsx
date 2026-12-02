@@ -1,13 +1,8 @@
-import AboutSection from "@/components/AboutSection";
-import CertificationsSection from "@/components/CertificationsSection";
-import ContactSection from "@/components/ContactSection";
-import ExperienceSection from "@/components/ExperienceSection";
 import Footer from "@/components/Footer";
-import GitHubActivity from "@/components/GitHubActivity";
 import HeroSection from "@/components/HeroSection";
 import Navbar from "@/components/Navbar";
-import ProjectsSection from "@/components/Projects";
-import SkillsSection from "@/components/SkillSection";
+import PortfolioSection from "@/components/PortfolioSection";
+import { sections } from "./sections";
 import "./portfolio.css";
 
 export default function Home() {
@@ -18,13 +13,12 @@ export default function Home() {
       <div className="portfolio-frame">
         <main id="main-content" tabIndex={-1}>
           <HeroSection />
-          <AboutSection />
-          <ProjectsSection />
-          <ExperienceSection />
-          <SkillsSection />
-          <CertificationsSection />
-          <GitHubActivity />
-          <ContactSection />
+          {sections.map(({ id, title, content, className, headingSuffix, headingAction, note }) => (
+            <PortfolioSection key={id} id={id} title={title} className={className}
+              headingSuffix={headingSuffix} headingAction={headingAction} note={note}>
+              {content}
+            </PortfolioSection>
+          ))}
         </main>
         <Footer />
       </div>

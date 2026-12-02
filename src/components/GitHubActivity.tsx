@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import activity from "@/data/github-contributions.json";
 import publicCommits from "@/data/github-public-commits.json";
 
@@ -34,15 +33,22 @@ function contributionLabel(count: number) {
 
 export default function GitHubActivity() {
   const figure = useRef<HTMLElement>(null);
+  const calendar = useRef<HTMLDivElement>(null);
   const [focusedDay, setFocusedDay] = useState(days.length - 1);
   const [active, setActive] = useState<{ day: number; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const grid = calendar.current;
+    if (grid) grid.scrollLeft = grid.scrollWidth - grid.clientWidth;
+  }, []);
 
   function showDay(day: number, cell: HTMLElement) {
     const box = figure.current?.getBoundingClientRect();
     if (!box) return;
 
     const target = cell.getBoundingClientRect();
-    setActive({ day, x: target.left + target.width / 2 - box.left, y: target.top - box.top });
+    const x = target.left + target.width / 2 - box.left;
+    setActive(x < 0 || x > box.width ? null : { day, x, y: target.top - box.top });
   }
 
   function navigateCalendar(event: KeyboardEvent<HTMLDivElement>) {
@@ -62,77 +68,78 @@ export default function GitHubActivity() {
   }
 
   return (
-    <section className="portfolio-section activity-section" id="activity" aria-labelledby="activity-title">
-      <div className="section-heading">
-        <h2 id="activity-title">GitHub activity</h2>
-        <a href="https://github.com/rashmiofficial45" target="_blank" rel="noopener">View profile <ArrowUpRight size={14} aria-hidden="true" /></a>
-      </div>
-      <figure ref={figure} className="activity-figure">
-        <div
-          className="contribution-calendar"
-          role="group"
-          aria-label="Daily GitHub activity. Use arrow keys to navigate dates."
-          style={{ gridTemplateColumns: "repeat(" + activity.weeks.length + ", minmax(0, 1fr))" }}
-          onKeyDown={navigateCalendar}
-          onPointerLeave={(event) => {
-            if (event.pointerType === "touch") return;
-            const focused = document.activeElement;
-            if (focused instanceof HTMLButtonElement && event.currentTarget.contains(focused) && focused.matches(":focus-visible")) {
-              showDay(focusedDay, focused);
-            } else {
-              setActive(null);
-            }
-          }}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setActive(null);
-          }}
-        >
-          {monthLabels.map(({ label, week }) => (
-            <span aria-hidden="true" className="calendar-month" key={week} style={{ gridColumn: (week + 1) + " / span 4" }}>
-              {label}
-            </span>
-          ))}
-          {days.map(({ contributions, level, label, commits }, index) => (
-            <button
-              type="button"
-              className="calendar-day"
-              key={index}
-              style={{ gridColumn: Math.floor(index / 7) + 1, gridRow: (index % 7) + 2 }}
-              data-level={level}
-              data-day={index}
-              tabIndex={index === focusedDay ? 0 : -1}
-              aria-label={label + ", " + commitLabel(commits) + ", " + contributionLabel(contributions)}
-              onPointerEnter={(event) => {
-                if (event.pointerType !== "touch") showDay(index, event.currentTarget);
-              }}
-              onFocus={(event) => {
-                setFocusedDay(index);
-                showDay(index, event.currentTarget);
-              }}
-              onClick={(event) => showDay(index, event.currentTarget)}
-            />
-          ))}
-        </div>
-        {active && (
-          <div
-            className="activity-tooltip"
-            aria-hidden="true"
-            style={{ left: "clamp(90px, " + active.x + "px, calc(100% - 90px))", top: active.y }}
-          >
-            <span>{days[active.day].label}</span>
-            <strong>{commitLabel(days[active.day].commits)}</strong>
-            <span>{contributionLabel(days[active.day].contributions)}</span>
-          </div>
-        )}
-        <figcaption className="activity-caption">
-          <span>{total.toLocaleString("en-US")} public contributions · {date.format(start)} – {date.format(end)}</span>
-          <span className="calendar-legend" aria-hidden="true">
-            Less
-            {[0, 1, 2, 3, 4].map((level) => <span className="calendar-day" key={level} data-level={level} />)}
-            More
+    <figure ref={figure} className="activity-figure">
+      <div
+        ref={calendar}
+        className="contribution-calendar"
+        role="group"
+        aria-label="Daily GitHub activity. Use arrow keys to navigate dates."
+        style={{ gridTemplateColumns: `repeat(${activity.weeks.length}, minmax(var(--calendar-cell-min, 0px), 1fr))` }}
+        onKeyDown={navigateCalendar}
+        onScroll={(event) => {
+          if (!active) return;
+          const cell = event.currentTarget.querySelector<HTMLElement>(`[data-day="${active.day}"]`);
+          if (cell) showDay(active.day, cell);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType === "touch") return;
+          const focused = document.activeElement;
+          if (focused instanceof HTMLButtonElement && event.currentTarget.contains(focused) && focused.matches(":focus-visible")) {
+            showDay(focusedDay, focused);
+          } else {
+            setActive(null);
+          }
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setActive(null);
+        }}
+      >
+        {monthLabels.map(({ label, week }) => (
+          <span aria-hidden="true" className="calendar-month" key={week} style={{ gridColumn: (week + 1) + " / span 4" }}>
+            {label}
           </span>
-        </figcaption>
-      </figure>
-    </section>
+        ))}
+        {days.map(({ contributions, level, label, commits }, index) => (
+          <button
+            type="button"
+            className="calendar-day"
+            key={index}
+            style={{ gridColumn: Math.floor(index / 7) + 1, gridRow: (index % 7) + 2 }}
+            data-level={level}
+            data-day={index}
+            tabIndex={index === focusedDay ? 0 : -1}
+            aria-label={label + ", " + commitLabel(commits) + ", " + contributionLabel(contributions)}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== "touch") showDay(index, event.currentTarget);
+            }}
+            onFocus={(event) => {
+              setFocusedDay(index);
+              showDay(index, event.currentTarget);
+            }}
+            onClick={(event) => showDay(index, event.currentTarget)}
+          />
+        ))}
+      </div>
+      {active && (
+        <div
+          className="activity-tooltip"
+          aria-hidden="true"
+          style={{ left: "clamp(90px, " + active.x + "px, calc(100% - 90px))", top: active.y }}
+        >
+          <span>{days[active.day].label}</span>
+          <strong>{commitLabel(days[active.day].commits)}</strong>
+          <span>{contributionLabel(days[active.day].contributions)}</span>
+        </div>
+      )}
+      <figcaption className="activity-caption">
+        <span className="calendar-scroll-hint">Scroll for more dates</span>
+        <span>{total.toLocaleString("en-US")} public contributions · {date.format(start)} – {date.format(end)}</span>
+        <span className="calendar-legend" aria-hidden="true">
+          Less
+          {[0, 1, 2, 3, 4].map((level) => <span className="calendar-day" key={level} data-level={level} />)}
+          More
+        </span>
+      </figcaption>
+    </figure>
   );
 }

@@ -16,7 +16,36 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Edit the portfolio
+
+| To change | Edit |
+| --- | --- |
+| Project entries | [`src/data/projects.ts`](src/data/projects.ts) |
+| Employers, roles, and achievements | [`src/data/experience.ts`](src/data/experience.ts) |
+| Skills and skill groups | [`src/data/skills.ts`](src/data/skills.ts) |
+| Certifications and verification links | [`src/data/certifications.ts`](src/data/certifications.ts) |
+| Resume file and email address | [`src/data/profile.ts`](src/data/profile.ts) |
+| About, profile, or Contact content | The corresponding component in [`src/components`](src/components) |
+
+Copy an existing entry in a data file and update its fields. For a new certification badge, put the WebP in `public/certification-badges` and set `artwork` to its filename without `.webp`. Set `issuerLogo: true` if the artwork is a wide issuer logo.
+
+### Add or reorder sections
+
+Edit the `sections` array in [`src/app/sections.tsx`](src/app/sections.tsx). Its order controls the page, the top navigation, and search. Every entry appears in search. Add `showInNav: true` to include it in the top navigation.
+
+For a new section, import an icon from `lucide-react` and add an entry like this:
+
+```tsx
+{
+  id: "writing",
+  title: "Writing",
+  content: <p>Technical articles and notes.</p>,
+  icon: NotebookPen,
+  keywords: "articles blog",
+},
+```
+
+Use a unique `id` for the section’s link. You can pass any JSX to `content`, including a new component from `src/components`. The shared section layout provides the heading, divider, and spacing. For a handwritten margin note, add `note: { text: "Read more", side: "right" }` to the entry. To add a block inside an existing section, render it in that section’s content component alongside the current content.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 

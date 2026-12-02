@@ -554,6 +554,10 @@
   gap: 3px;
 }
 
+.calendar-scroll-hint {
+  display: none;
+}
+
 .calendar-month {
   grid-row: 1;
   margin-bottom: 3px;
@@ -645,6 +649,12 @@ button.calendar-day {
   --experience-icon-border: color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
+.experience-entry + .experience-entry {
+  margin-block-start: var(--section-inset);
+  padding-block-start: var(--section-inset);
+  border-block-start: 1px solid var(--edge);
+}
+
 .experience-employer,
 .experience-summary {
   display: grid;
@@ -674,17 +684,17 @@ button.calendar-day {
   color: var(--ink);
 }
 
-.experience-brand::before {
+.experience-brand[data-branded]::before {
   width: 16px;
   height: 16px;
   background: currentColor;
-  mask: url(/stack-icons/accenture.svg) center / contain no-repeat;
+  mask: var(--experience-brand-logo) center / contain no-repeat;
   content: "";
-  transform: translateX(1px);
+  transform: translateX(var(--experience-brand-offset, 0px));
 }
 
 .experience-employer:hover .experience-brand {
-  color: #a100ff;
+  color: var(--experience-brand-color, var(--ink));
 }
 
 .experience-location,
@@ -700,6 +710,10 @@ button.calendar-day {
 
 .experience-role {
   position: relative;
+}
+
+.experience-role + .experience-role {
+  margin-block-start: 12px;
 }
 
 .experience-role[open]::before {
@@ -1215,6 +1229,34 @@ svg.skill-icon {
   display: none;
 }
 
+@media (max-width: 1099px) {
+  .section-note {
+    display: inline-flex;
+    font-size: 15px;
+  }
+
+  .section-heading .section-note-left {
+    order: -1;
+  }
+
+  .section-note-right {
+    margin-inline-start: auto;
+    flex-direction: row-reverse;
+    transform: rotate(5deg);
+  }
+
+  .section-note-right > span {
+    transform: scaleX(-1) rotate(12deg);
+  }
+
+  .profile-heading .section-note,
+  .activity-section .section-note {
+    display: flex;
+    width: max-content;
+    margin-block: 6px;
+  }
+}
+
 @media (min-width: 1100px) {
   .follow-label {
     position: absolute;
@@ -1239,6 +1281,11 @@ svg.skill-icon {
     left: calc(100% + var(--gutter) + 12px);
     flex-direction: row-reverse;
     transform: rotate(5deg);
+  }
+
+  .profile-heading .section-note-right {
+    top: 22px;
+    left: calc(100% + 12px);
   }
 
   .section-note-right > span {
@@ -1579,11 +1626,18 @@ svg.skill-icon {
   }
 
   .contribution-calendar {
+    --calendar-cell-min: 10px;
+
     gap: 2px;
+    padding: 2px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
   }
 
-  .calendar-month:nth-child(even) {
-    visibility: hidden;
+  .calendar-scroll-hint {
+    display: block;
+    flex-basis: 100%;
   }
 
   .skill-group {

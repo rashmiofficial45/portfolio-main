@@ -5,12 +5,12 @@ import { useAnimate } from "motion/react-mini";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import PortfolioSearch from "@/components/PortfolioSearch";
+import PortfolioSearch, { type SectionSearchLink } from "@/components/PortfolioSearch";
 import ThemeToggle from "@/components/ThemeToggle";
 
 const shortcutStorageKey = "portfolio-theme-shortcut";
 
-export default function PortfolioControls() {
+export default function PortfolioControls({ sectionLinks }: { sectionLinks: SectionSearchLink[] }) {
   const { resolvedTheme, setTheme } = useTheme();
   const reduceMotion = useReducedMotion();
   const [fadeLayer, animate] = useAnimate<HTMLSpanElement>();
@@ -81,6 +81,7 @@ export default function PortfolioControls() {
   return (
     <div className="toolbar">
       <PortfolioSearch
+        sectionLinks={sectionLinks}
         onToggleTheme={toggleTheme}
         shortcutEnabled={shortcutEnabled}
         onToggleShortcut={toggleShortcut}
