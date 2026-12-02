@@ -45,7 +45,7 @@ const projects = [
 export default function ProjectsSection() {
   return (
     <section id="projects" className="portfolio-section" aria-labelledby="projects-title">
-      <div className="section-heading"><h2 id="projects-title">Selected projects</h2></div>
+      <div className="section-heading"><h2 id="projects-title">Projects</h2></div>
       <div className="project-list">
         {projects.map((project) => (
           <details className="project" key={project.title}>
@@ -60,18 +60,18 @@ export default function ProjectsSection() {
               <ChevronDown className="project-chevron" size={16} aria-hidden="true" />
             </summary>
             <div className="project-details">
+              <div className="project-links">
+                <a href={project.github} aria-label={`Source code for ${project.title}`}>Source code <ArrowUpRight size={14} aria-hidden="true" /></a>
+                {project.live && (
+                  <a href={project.live} aria-label={`Live demo for ${project.title}`}>Live demo <ArrowUpRight size={14} aria-hidden="true" /></a>
+                )}
+              </div>
               <p>{project.description}</p>
               <ul className="technology-list" aria-label="Technologies">
                 {project.technologies.map((technology) => (
                   <li key={technology}>{technology}</li>
                 ))}
               </ul>
-              <div className="project-links">
-                <a href={project.github}>Source code <ArrowUpRight size={14} aria-hidden="true" /></a>
-                {project.live && (
-                  <a href={project.live}>Live demo <ArrowUpRight size={14} aria-hidden="true" /></a>
-                )}
-              </div>
               <Image
                 src={project.image}
                 alt={project.imageAlt}

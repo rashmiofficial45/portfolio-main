@@ -5,6 +5,7 @@ import {
   House, Keyboard, Linkedin, Mail, Moon, Search, UserRound, X, type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { resume } from "@/data/profile";
 
 type Command = {
   label: string;
@@ -17,16 +18,16 @@ type Command = {
 
 const pages: Command[] = [
   { label: "Home", href: "#top", icon: House, keywords: "profile introduction" },
+  { label: "Projects", href: "#projects", icon: FolderOpen, keywords: "selected work apps portfolio" },
   { label: "About", href: "#about", icon: UserRound, keywords: "bio introduction" },
-  { label: "Selected projects", href: "#projects", icon: FolderOpen, keywords: "work apps portfolio" },
-  { label: "GitHub activity", href: "#activity", icon: Github, keywords: "calendar contributions commits" },
   { label: "Experience", href: "#experience", icon: BriefcaseBusiness, keywords: "employment jobs accenture" },
   { label: "Tech stack", href: "#skills", icon: Code2, keywords: "skills frameworks frontend backend infrastructure" },
+  { label: "GitHub activity", href: "#activity", icon: Github, keywords: "calendar contributions commits" },
   { label: "Contact", href: "#contact", icon: Mail, keywords: "email phone" },
 ];
 
 const links: Command[] = [
-  { label: "Download résumé", href: "/resume2.pdf", download: "Rashmi_Resume.pdf", icon: Download, keywords: "cv pdf" },
+  { label: "Download resume", href: resume.href, download: resume.filename, icon: Download, keywords: "cv pdf" },
   { label: "GitHub profile", href: "https://github.com/rashmiofficial45", external: true, icon: Github },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/rashmi-ranjan-parija/", external: true, icon: Linkedin },
 ];

@@ -1,5 +1,6 @@
 import AboutSection from "@/components/AboutSection";
 import ContactSection from "@/components/ContactSection";
+import ExperienceSection from "@/components/ExperienceSection";
 import Footer from "@/components/Footer";
 import GitHubActivity from "@/components/GitHubActivity";
 import HeroSection from "@/components/HeroSection";
@@ -16,10 +17,11 @@ export default function Home() {
       <div className="portfolio-frame">
         <main id="main-content" tabIndex={-1}>
           <HeroSection />
-          <GitHubActivity />
-          <AboutSection />
           <ProjectsSection />
+          <AboutSection />
+          <ExperienceSection />
           <SkillsSection />
+          <GitHubActivity />
           <ContactSection />
         </main>
         <Footer />

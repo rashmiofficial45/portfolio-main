@@ -24,7 +24,8 @@
   --search-field-edge: rgb(32 63 47 / 13%);
   --search-field-focus: rgb(34 96 76 / 35%);
   --divider-height: 32px;
-  --section-inset: 24px;
+  --section-inset: 20px;
+  --header-offset: 72px;
   --frame-width: 768px;
   --page-gutter: 24px;
   --gutter: 16px;
@@ -72,7 +73,7 @@
 }
 
 .portfolio :where(section, #main-content) {
-  scroll-margin-top: 72px;
+  scroll-margin-top: var(--header-offset);
 }
 
 .portfolio :is(a, button, summary, input):focus-visible {
@@ -113,7 +114,8 @@
 
 .wordmark {
   display: grid;
-  flex: 0 0 38px;
+  flex: none;
+  width: 38px;
   height: 34px;
   place-items: center;
   border: 1px solid var(--accent);
@@ -332,7 +334,7 @@
 }
 
 .profile-heading {
-  padding: 18px var(--gutter) 16px;
+  padding: 17px var(--gutter);
 }
 
 .profile-heading h1 {
@@ -400,7 +402,7 @@
 
 .profile-overview svg,
 .profile-card > svg,
-.contact-links svg {
+.contact-method-link svg {
   flex: none;
   color: var(--accent);
 }
@@ -449,7 +451,7 @@
 .portfolio-section {
   margin-top: var(--divider-height);
   padding: 0 var(--gutter) var(--section-inset);
-  scroll-margin-top: calc(72px + var(--divider-height));
+  scroll-margin-top: calc(var(--header-offset) + var(--divider-height));
 }
 
 .section-heading {
@@ -458,7 +460,7 @@
   align-items: center;
   justify-content: space-between;
   column-gap: 14px;
-  margin-bottom: 15px;
+  margin-bottom: var(--section-inset);
   min-height: 45px;
 }
 
@@ -480,13 +482,9 @@
   font-size: 13px;
 }
 
-.portfolio :is(.section-heading a, .portfolio-footer a, .contact-links a, .project-links a, .profile-overview a):hover {
+.portfolio :is(.section-heading a, .portfolio-footer a, .project-links a, .profile-overview a):hover {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-
-.activity-section .section-heading {
-  margin-bottom: 9px;
 }
 
 .activity-figure {
@@ -520,7 +518,6 @@ button.calendar-day {
   cursor: pointer;
 }
 
-button.calendar-day:hover,
 .portfolio .calendar-day:focus-visible {
   z-index: 1;
   outline: 1px solid var(--accent);
@@ -583,21 +580,146 @@ button.calendar-day:hover,
   line-height: 1.65;
 }
 
-.experience-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
+.experience-entry {
+  --experience-marker-size: 34px;
+  --experience-column-gap: 12px;
 }
 
-.experience-item h3 {
+.experience-employer,
+.experience-summary {
+  display: grid;
+  grid-template-columns: var(--experience-marker-size) minmax(0, 1fr) auto;
+  column-gap: var(--experience-column-gap);
+}
+
+.experience-employer {
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.experience-employer h3 {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.experience-brand {
+  display: grid;
+  width: var(--experience-marker-size);
+  height: var(--experience-marker-size);
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--panel);
+}
+
+.experience-brand::before {
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: url(/stack-icons/accenture.svg) center / contain no-repeat;
+  content: "";
+}
+
+.experience-location,
+.experience-dates,
+.experience-chevron {
+  color: var(--muted);
+}
+
+.experience-location,
+.experience-dates {
+  font-size: 13px;
+}
+
+.experience-role {
+  position: relative;
+}
+
+.experience-role[open]::before {
+  position: absolute;
+  inset-block: var(--experience-marker-size) 12px;
+  inset-inline-start: calc((var(--experience-marker-size) - 1px) / 2);
+  width: 14px;
+  border-inline-start: 1px solid var(--edge);
+  border-block-end: 1px solid var(--edge);
+  pointer-events: none;
+  content: "";
+}
+
+.experience-summary {
+  min-height: 44px;
+  align-items: start;
+  list-style: none;
+  cursor: pointer;
+}
+
+.experience-summary::-webkit-details-marker {
+  display: none;
+}
+
+.experience-summary .experience-marker {
+  width: var(--experience-marker-size);
+  height: var(--experience-marker-size);
+}
+
+.experience-role-text {
+  display: grid;
+  gap: 3px;
+}
+
+.experience-role-title {
   font-size: 16px;
+  font-weight: 600;
+}
+
+.experience-chevron {
+  margin-top: 4px;
+}
+
+.experience-role[open] .experience-chevron {
+  transform: rotate(180deg);
+}
+
+.experience-details {
+  display: grid;
+  gap: 16px;
+  padding-block-start: 12px;
+  padding-inline-start: calc(var(--experience-marker-size) + var(--experience-column-gap));
+}
+
+.experience-achievements {
+  display: grid;
+  gap: 8px;
+  padding-inline-start: 17px;
+  color: var(--copy);
+  font-size: 14px;
+  line-height: 1.6;
+  list-style: disc;
+}
+
+.experience-achievements li::marker {
+  color: var(--muted);
+}
+
+.experience-achievements strong {
+  color: var(--ink);
   font-weight: 650;
 }
 
-.experience-company {
-  margin-bottom: 6px;
-  color: var(--muted);
-  font-size: 13px;
+@media (max-width: 480px) {
+  .experience-employer {
+    grid-template-columns: var(--experience-marker-size) minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .experience-brand {
+    grid-row: span 2;
+  }
+
+  .experience-location {
+    grid-column: 2;
+  }
 }
 
 .icon-tile {
@@ -664,8 +786,7 @@ button.calendar-day:hover,
 }
 
 .technology-list,
-.project-links,
-.contact-links {
+.project-links {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
@@ -697,23 +818,207 @@ button.calendar-day:hover,
   border-top: 1px solid var(--edge);
 }
 
+.skill-group:first-child {
+  padding-block-start: 0;
+}
+
+.skill-group:last-child {
+  padding-block-end: 0;
+}
+
 .skill-group dt {
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
 }
 
-.contact-links {
-  column-gap: 24px;
-}
-
-.contact-links a {
+.skill-badge {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 44px;
+  gap: 6px;
+}
+
+.skill-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  filter: grayscale(1);
+}
+
+svg.skill-icon {
+  color: #5584c7;
+}
+
+.dark .skill-icon-dark-mark {
+  padding: 1px;
+  border-radius: 3px;
+  background: #ebebeb;
+}
+
+.skill-badge:hover .skill-icon,
+.skill-badge:active .skill-icon {
+  filter: none;
+}
+
+.contact-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.contact-method {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.contact-method + .contact-method {
+  border-inline-start: 1px solid var(--edge);
+  padding-inline-start: var(--gutter);
+}
+
+.contact-method:first-child {
+  padding-inline-end: var(--gutter);
+}
+
+.contact-method-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+
+.contact-method-text {
+  display: grid;
+  gap: 1px;
+}
+
+.contact-method-name,
+.contact-copy-message {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.contact-method-value {
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+
+.contact-method-link:hover .contact-method-value {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.contact-copy {
+  display: grid;
+  width: 48px;
+  height: 44px;
+  place-items: center;
+  color: var(--copy);
+  cursor: pointer;
+}
+
+.contact-copy-message {
+  grid-column: 1 / -1;
+  padding-inline-start: 27px;
+}
+
+.follow-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px clamp(8px, calc(10vw - 24px), 24px);
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+
+.follow-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+  font-size: 19px;
+  font-weight: 600;
+  transform: rotate(-5deg);
+}
+
+.follow-label span {
+  position: relative;
+  width: 21px;
+  height: 13px;
+  border-bottom: 1.5px solid;
+  border-left: 1.5px solid;
+  border-bottom-left-radius: 16px;
+  transform: rotate(12deg);
+}
+
+.follow-label span::after {
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid;
+  border-right: 1.5px solid;
+  content: "";
+  transform: rotate(45deg);
+}
+
+@media (min-width: 1100px) {
+  .follow-label {
+    position: absolute;
+    top: 10px;
+    right: calc(100% + var(--gutter) + 12px);
+    white-space: nowrap;
+  }
+}
+
+.follow-links {
+  display: flex;
+  gap: 8px;
+}
+
+.follow-links a {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  color: var(--ink);
+}
+
+.follow-link-x {
+  --social-icon-color: #000;
+}
+
+.follow-link-github {
+  --social-icon-color: #181616;
+}
+
+.follow-link-linkedin {
+  --social-icon-color: #0a66c2;
+}
+
+.dark :is(.follow-link-x, .follow-link-github) {
+  --social-icon-color: #fff;
+}
+
+.follow-links a:is(:hover, :focus-visible) .follow-icon {
+  color: var(--social-icon-color);
+}
+
+.follow-icon {
+  width: 19px;
+  height: 19px;
+  background: currentColor;
+  mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
 }
 
 .portfolio-footer {
@@ -938,12 +1243,28 @@ button.calendar-day:hover,
   .portfolio {
     --page-gutter: 8px;
     --divider-height: 24px;
-    --section-inset: 20px;
+    --section-inset: 16px;
+    --header-offset: 112px;
     --profile-columns: repeat(3, minmax(0, 1fr));
   }
 
   .header-inner {
-    gap: 13px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 56px auto;
+    gap: 0 13px;
+  }
+
+  .portfolio-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: space-between;
+    gap: 8px;
+    margin-inline-start: 0;
+  }
+
+  .portfolio-nav a {
+    font-size: 13px;
   }
 
   .section-heading h2 {
@@ -951,12 +1272,13 @@ button.calendar-day:hover,
     line-height: 26px;
   }
 
-  .portfolio-nav,
   .search-trigger kbd {
     display: none;
   }
 
   .toolbar {
+    grid-column: 2;
+    grid-row: 1;
     margin-inline-start: auto;
     gap: 5px;
   }
@@ -974,6 +1296,11 @@ button.calendar-day:hover,
     display: none;
   }
 
+  .profile-card[download] .card-detail {
+    display: block;
+    font-size: 11px;
+  }
+
   .contribution-calendar {
     gap: 2px;
   }
@@ -989,6 +1316,22 @@ button.calendar-day:hover,
   .skill-group {
     grid-template-columns: 1fr;
     gap: 5px;
+  }
+
+  .contact-links {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .contact-method:first-child {
+    padding-inline-end: 0;
+  }
+
+  .contact-method + .contact-method {
+    border-inline-start: 0;
+    border-top: 1px solid var(--edge);
+    padding-block-start: 8px;
+    padding-inline-start: 0;
   }
 }
 

@@ -1,6 +1,7 @@
 import {
   ArrowUpRight, Code2, Download, FileText, Github, Linkedin, Mail, MapPin,
 } from "lucide-react";
+import { emailAddress, resume } from "@/data/profile";
 
 const profileLinks = [
   {
@@ -16,10 +17,10 @@ const profileLinks = [
     icon: Linkedin,
   },
   {
-    title: "Résumé",
+    title: "Resume",
     detail: "Download PDF",
-    href: "/resume2.pdf",
-    filename: "Rashmi_Resume.pdf",
+    href: resume.href,
+    filename: resume.filename,
     icon: FileText,
   },
 ];
@@ -43,7 +44,7 @@ export default function HeroSection() {
       <ul className="profile-overview" aria-label="Overview">
         <li><Code2 size={18} aria-hidden="true" /> React, Next.js &amp; Node.js</li>
         <li><MapPin size={18} aria-hidden="true" /> Bhubaneswar, India</li>
-        <li><a href="mailto:rashmiofficial45@gmail.com"><Mail size={18} aria-hidden="true" /> rashmiofficial45@gmail.com</a></li>
+        <li><a href={`mailto:${emailAddress}`}><Mail size={18} aria-hidden="true" /> {emailAddress}</a></li>
       </ul>
 
       <ul className="profile-links" aria-label="Profile links">
@@ -51,7 +52,7 @@ export default function HeroSection() {
           const ActionIcon = filename ? Download : ArrowUpRight;
           return (
             <li key={title}>
-              <a className="profile-card" href={href} download={filename}>
+              <a className="profile-card" href={href} download={filename} aria-label={filename ? "Download resume (PDF)" : undefined}>
                 <Icon size={18} aria-hidden="true" />
                 <span className="profile-card-copy">
                   <span className="card-title">{title}</span>
