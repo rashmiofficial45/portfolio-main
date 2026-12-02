@@ -45,7 +45,7 @@ function FollowMe() {
       <ul className="follow-links">
         {socialLinks.map(({ name, icon, href }) => (
           <li key={name}>
-            <a href={href} aria-label={name} className={`follow-link-${icon}`}>
+            <a href={href} target="_blank" rel="noopener" aria-label={name} className={`follow-link-${icon}`}>
               <span className="follow-icon" aria-hidden="true" style={{ maskImage: `url(/stack-icons/${icon}.svg)` }} />
             </a>
           </li>

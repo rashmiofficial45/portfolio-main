@@ -65,7 +65,7 @@ export default function GitHubActivity() {
     <section className="portfolio-section activity-section" id="activity" aria-labelledby="activity-title">
       <div className="section-heading">
         <h2 id="activity-title">GitHub activity</h2>
-        <a href="https://github.com/rashmiofficial45">View profile <ArrowUpRight size={14} aria-hidden="true" /></a>
+        <a href="https://github.com/rashmiofficial45" target="_blank" rel="noopener">View profile <ArrowUpRight size={14} aria-hidden="true" /></a>
       </div>
       <figure ref={figure} className="activity-figure">
         <div

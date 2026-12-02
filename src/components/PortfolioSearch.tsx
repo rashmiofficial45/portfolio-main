@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowUpRight, BriefcaseBusiness, ChevronRight, Code2, Download, FolderOpen, Github,
+  ArrowUpRight, BadgeCheck, BriefcaseBusiness, ChevronRight, Code2, Download, FolderOpen, Github,
   House, Keyboard, Linkedin, Mail, Moon, Search, UserRound, X, type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -18,10 +18,11 @@ type Command = {
 
 const pages: Command[] = [
   { label: "Home", href: "#top", icon: House, keywords: "profile introduction" },
-  { label: "Projects", href: "#projects", icon: FolderOpen, keywords: "selected work apps portfolio" },
   { label: "About", href: "#about", icon: UserRound, keywords: "bio introduction" },
+  { label: "Projects", href: "#projects", icon: FolderOpen, keywords: "selected work apps portfolio" },
   { label: "Experience", href: "#experience", icon: BriefcaseBusiness, keywords: "employment jobs accenture" },
   { label: "Tech stack", href: "#skills", icon: Code2, keywords: "skills frameworks frontend backend infrastructure" },
+  { label: "Certifications", href: "#certifications", icon: BadgeCheck, keywords: "certificates credentials anthropic claude aws google cloud gcp 100xdevs meta coursera" },
   { label: "GitHub activity", href: "#activity", icon: Github, keywords: "calendar contributions commits" },
   { label: "Contact", href: "#contact", icon: Mail, keywords: "email phone" },
 ];
@@ -173,7 +174,14 @@ export default function PortfolioSearch({ onToggleTheme, shortcutEnabled, onTogg
                   return (
                     <li key={command.label}>
                       {"href" in command ? (
-                        <a className="search-result" href={command.href} download={command.download} onClick={() => dialog.current?.close()}>
+                        <a
+                          className="search-result"
+                          href={command.href}
+                          download={command.download}
+                          target={command.external ? "_blank" : undefined}
+                          rel={command.external ? "noopener" : undefined}
+                          onClick={() => dialog.current?.close()}
+                        >
                           {label}
                           {command.download ? <Download size={14} aria-hidden="true" /> :
                             command.external ? <ArrowUpRight size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}

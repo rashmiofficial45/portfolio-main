@@ -1,29 +1,5 @@
-import {
-  ArrowUpRight, Code2, Download, FileText, Github, Linkedin, Mail, MapPin,
-} from "lucide-react";
+import { Code2, Download, Eye, FileText, Mail, MapPin } from "lucide-react";
 import { emailAddress, resume } from "@/data/profile";
-
-const profileLinks = [
-  {
-    title: "GitHub",
-    detail: "@rashmiofficial45",
-    href: "https://github.com/rashmiofficial45",
-    icon: Github,
-  },
-  {
-    title: "LinkedIn",
-    detail: "Work & experience",
-    href: "https://www.linkedin.com/in/rashmi-ranjan-parija/",
-    icon: Linkedin,
-  },
-  {
-    title: "Resume",
-    detail: "Download PDF",
-    href: resume.href,
-    filename: resume.filename,
-    icon: FileText,
-  },
-];
 
 export default function HeroSection() {
   return (
@@ -37,7 +13,7 @@ export default function HeroSection() {
 
       <div className="profile-heading">
         <h1 id="profile-title">Rashmi Ranjan Parija</h1>
-        <p>Full-stack developer</p>
+        <p>Full-stack developer <span aria-hidden="true">·</span> 3+ years of experience</p>
       </div>
       <div className="profile-divider" aria-hidden="true" />
 
@@ -47,23 +23,20 @@ export default function HeroSection() {
         <li><a href={`mailto:${emailAddress}`}><Mail size={18} aria-hidden="true" /> {emailAddress}</a></li>
       </ul>
 
-      <ul className="profile-links" aria-label="Profile links">
-        {profileLinks.map(({ title, detail, href, filename, icon: Icon }) => {
-          const ActionIcon = filename ? Download : ArrowUpRight;
-          return (
-            <li key={title}>
-              <a className="profile-card" href={href} download={filename} aria-label={filename ? "Download resume (PDF)" : undefined}>
-                <Icon size={18} aria-hidden="true" />
-                <span className="profile-card-copy">
-                  <span className="card-title">{title}</span>
-                  <span className="card-detail">{detail}</span>
-                </span>
-                <ActionIcon className="card-action" size={14} aria-hidden="true" />
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+      <section className="profile-resume" aria-labelledby="resume-title">
+        <div className="profile-resume-frame">
+          <div className="profile-resume-label">
+            <FileText size={23} aria-hidden="true" />
+            <h2 id="resume-title">Resume</h2>
+          </div>
+          <div className="profile-resume-actions">
+            <a href={resume.href} target="_blank" rel="noopener" aria-label="View PDF (opens in a new tab)">
+              View PDF <Eye size={17} aria-hidden="true" />
+            </a>
+            <a href={resume.href} download={resume.filename}>Download PDF <Download size={17} aria-hidden="true" /></a>
+          </div>
+        </div>
+      </section>
     </section>
   );
 }

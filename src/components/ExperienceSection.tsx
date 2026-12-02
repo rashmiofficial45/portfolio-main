@@ -1,6 +1,6 @@
 import { ChevronDown, Code2 } from "lucide-react";
 
-const technologies = ["React", "TypeScript", "React Query", "Redux Toolkit", "Tailwind CSS", "WebSockets", "CI/CD"];
+const technologies = ["React", "TypeScript", "React Query", "Tailwind CSS", "Redis", "WebSockets", "CI/CD"];
 
 export default function ExperienceSection() {
   return (
@@ -14,7 +14,7 @@ export default function ExperienceSection() {
         </header>
         <details className="experience-role" open>
           <summary className="experience-summary">
-            <span className="icon-tile experience-marker">
+            <span className="experience-marker">
               <Code2 size={18} aria-hidden="true" />
             </span>
             <span className="experience-role-text">
@@ -24,12 +24,15 @@ export default function ExperienceSection() {
             <ChevronDown className="experience-chevron" size={17} aria-hidden="true" />
           </summary>
           <div className="experience-details">
+            <p className="experience-overview">
+              Built a healthcare app for patients, clinicians, and administrators with single sign-on and role-based access.
+            </p>
             <ul className="experience-achievements">
-              <li>Developed a React and TypeScript healthcare app with single sign-on and role-based access for patients, clinicians, and admins.</li>
-              <li>Cut redundant API calls by <strong>45%</strong> and improved time to interactive by <strong>35%</strong> with React Query caching and client-side state management.</li>
-              <li>Built <strong>20+ reusable, accessible components</strong> with TypeScript and Tailwind CSS, helping the app reach a <strong>98+ Lighthouse score</strong>.</li>
-              <li>Integrated WebSocket and REST APIs across three dashboards, reducing manual work by <strong>40%</strong>.</li>
-              <li>Added Jest and Vitest checks to CI/CD, maintained <strong>80%+ test coverage</strong>, and shortened release cycles by <strong>40%</strong>.</li>
+              <li>45% fewer redundant API calls and 35% faster time to interactive with React Query caching and client-side state management.</li>
+              <li>50% faster API responses through Redis caching and database indexing.</li>
+              <li>20+ reusable, accessible components in TypeScript and Tailwind CSS, helping the app reach a Lighthouse score of 98+.</li>
+              <li>40% less manual work across three dashboards after integrating WebSocket and REST APIs.</li>
+              <li>40% shorter release cycles with automated Jest and Vitest checks and 80%+ test coverage.</li>
             </ul>
             <ul className="technology-list" aria-label="Technologies used at Accenture">
               {technologies.map(technology => <li key={technology}>{technology}</li>)}
