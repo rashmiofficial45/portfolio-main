@@ -554,7 +554,8 @@
   gap: 3px;
 }
 
-.calendar-scroll-hint {
+.calendar-scroll-hint,
+.activity-profile-caption {
   display: none;
 }
 
@@ -1249,11 +1250,33 @@ svg.skill-icon {
     transform: scaleX(-1) rotate(12deg);
   }
 
-  .profile-heading .section-note,
+  .profile-heading .section-note {
+    display: flex;
+    width: max-content;
+    margin-block-end: 6px;
+  }
+
   .activity-section .section-note {
     display: flex;
     width: max-content;
     margin-block: 6px;
+  }
+
+  .activity-section .activity-profile-heading {
+    display: none;
+  }
+
+  .activity-summary {
+    flex-basis: 100%;
+  }
+
+  .activity-profile-caption {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    margin-inline-start: auto;
+    color: var(--accent);
   }
 }
 
@@ -1290,6 +1313,13 @@ svg.skill-icon {
 
   .section-note-right > span {
     transform: scaleX(-1) rotate(12deg);
+  }
+}
+
+@media (width < 375px) {
+  .portfolio .section-note,
+  .follow-label {
+    display: none;
   }
 }
 

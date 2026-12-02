@@ -13,9 +13,9 @@ export default function HeroSection() {
       </div>
 
       <div className="profile-heading">
+        <SectionNote text="Start here" side="right" />
         <h1 id="profile-title">Rashmi Ranjan Parija</h1>
         <p>Full-stack developer <span aria-hidden="true">·</span> 3+ years of experience</p>
-        <SectionNote text="Start here" side="right" />
       </div>
       <div className="profile-divider" aria-hidden="true" />
 

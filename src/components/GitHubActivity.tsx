@@ -1,8 +1,10 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import activity from "@/data/github-contributions.json";
 import publicCommits from "@/data/github-public-commits.json";
+import { githubProfileUrl } from "@/data/profile";
 
 const month = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const date = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
@@ -133,12 +135,15 @@ export default function GitHubActivity() {
       )}
       <figcaption className="activity-caption">
         <span className="calendar-scroll-hint">Scroll for more dates</span>
-        <span>{total.toLocaleString("en-US")} public contributions · {date.format(start)} – {date.format(end)}</span>
+        <span className="activity-summary">{total.toLocaleString("en-US")} public contributions · {date.format(start)} – {date.format(end)}</span>
         <span className="calendar-legend" aria-hidden="true">
           Less
           {[0, 1, 2, 3, 4].map((level) => <span className="calendar-day" key={level} data-level={level} />)}
           More
         </span>
+        <a className="activity-profile-caption" href={githubProfileUrl} target="_blank" rel="noopener">
+          View profile <ArrowUpRight size={14} aria-hidden="true" />
+        </a>
       </figcaption>
     </figure>
   );

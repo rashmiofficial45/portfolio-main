@@ -8,6 +8,7 @@ import GitHubActivity from "@/components/GitHubActivity";
 import type { PortfolioSectionProps } from "@/components/PortfolioSection";
 import ProjectsSection from "@/components/Projects";
 import SkillsSection from "@/components/SkillSection";
+import { githubProfileUrl } from "@/data/profile";
 import { projects } from "@/data/projects";
 
 type SectionEntry = Omit<PortfolioSectionProps, "children"> & {
@@ -71,7 +72,7 @@ export const sections: SectionEntry[] = [
     className: "activity-section",
     note: { text: "My commits", side: "right" },
     headingAction: (
-      <a href="https://github.com/rashmiofficial45" target="_blank" rel="noopener">
+      <a className="activity-profile-heading" href={githubProfileUrl} target="_blank" rel="noopener">
         View profile <ArrowUpRight size={14} aria-hidden="true" />
       </a>
     ),
