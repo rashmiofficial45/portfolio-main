@@ -1,4 +1,4 @@
-import { Code2, Download, Eye, FileText, Mail, MapPin } from "lucide-react";
+import { BriefcaseBusiness, Download, Eye, Mail, MapPin } from "lucide-react";
 import { SectionNote } from "@/components/PortfolioSection";
 import { emailAddress, resume } from "@/data/profile";
 
@@ -15,27 +15,40 @@ export default function HeroSection() {
       <div className="profile-heading">
         <SectionNote text="Start here" side="right" />
         <h1 id="profile-title">Rashmi Ranjan Parija</h1>
-        <p>Full-stack developer <span aria-hidden="true">·</span> 3+ years of experience</p>
+        <p>Full-stack developer · React, TypeScript &amp; Next.js</p>
       </div>
       <div className="profile-divider" aria-hidden="true" />
 
       <ul className="profile-overview" aria-label="Overview">
-        <li><Code2 size={18} aria-hidden="true" /> React, Next.js &amp; Node.js</li>
+        <li><BriefcaseBusiness size={18} aria-hidden="true" /> 3+ years of experience</li>
         <li><MapPin size={18} aria-hidden="true" /> Bhubaneswar, India</li>
         <li><a href={`mailto:${emailAddress}`}><Mail size={18} aria-hidden="true" /> {emailAddress}</a></li>
       </ul>
 
       <section className="profile-resume" aria-labelledby="resume-title">
         <div className="profile-resume-frame">
-          <div className="profile-resume-label">
-            <FileText size={23} aria-hidden="true" />
-            <h2 id="resume-title">Resume</h2>
-          </div>
+          <h2 id="resume-title">
+            Resume
+            <svg
+              className="profile-resume-arrow"
+              viewBox="0 0 248 24"
+              preserveAspectRatio="none"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 16 C35 5 66 6 99 12 S152 21 183 13 Q214 5 244 11" strokeDasharray="6 5 4 5" vectorEffect="non-scaling-stroke" />
+              <path d="M233 4 Q239 6 244 11 Q238 14 232 19" vectorEffect="non-scaling-stroke" />
+            </svg>
+          </h2>
           <div className="profile-resume-actions">
-            <a href={resume.href} target="_blank" rel="noopener" aria-label="View PDF (opens in a new tab)">
-              View PDF <Eye size={17} aria-hidden="true" />
+            <a href={resume.href} target="_blank" rel="noopener" aria-label="View Resume (opens in a new tab)">
+              View Resume <Eye size={17} aria-hidden="true" />
             </a>
-            <a href={resume.href} download={resume.filename}>Download PDF <Download size={17} aria-hidden="true" /></a>
+            <a href={resume.href} download={resume.filename}>Download Resume <Download size={17} aria-hidden="true" /></a>
           </div>
         </div>
       </section>

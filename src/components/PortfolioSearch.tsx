@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowUpRight, ChevronRight, Download, Github, House, Keyboard, Linkedin, Moon, Search, X,
+  ArrowUpRight, ChevronRight, Download, Github, Keyboard, Linkedin, Moon, Search, X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { resume } from "@/data/profile";
@@ -17,10 +17,6 @@ export type SectionSearchLink = CommandLabel & { href: string };
 type LinkCommand = SectionSearchLink & { download?: string; external?: boolean };
 type Command = LinkCommand | (CommandLabel & { run: () => void; shortcut?: string; pressed?: boolean });
 
-const homeLink: SectionSearchLink = {
-  label: "Home", href: "#top", icon: <House size={17} aria-hidden="true" />, keywords: "profile introduction",
-};
-
 const links: LinkCommand[] = [
   { label: "Download resume", href: resume.href, download: resume.filename, icon: <Download size={17} aria-hidden="true" />, keywords: "cv pdf" },
   { label: "GitHub profile", href: "https://github.com/rashmiofficial45", external: true, icon: <Github size={17} aria-hidden="true" /> },
@@ -29,6 +25,22 @@ const links: LinkCommand[] = [
 
 function normalizeSearch(text: string) {
   return text.trim().toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+}
+
+function searchRank(command: CommandLabel, query: string, terms: string[]) {
+  const label = normalizeSearch(command.label);
+  if (label === query) return 5;
+  if (label.startsWith(query)) return 4;
+
+  const labelWords = label.split(/\s+/);
+  const keywords = normalizeSearch(command.keywords ?? "").split(/\s+/);
+  return Math.min(...terms.map(term => {
+    if (labelWords.some(word => word.startsWith(term))) return 3;
+    if (term.length >= 3 && label.includes(term)) return 2;
+    if (keywords.some(word => word.startsWith(term))) return 1;
+    if (term.length >= 3 && keywords.some(word => word.includes(term))) return 0.5;
+    return 0;
+  }));
 }
 
 type PortfolioSearchProps = {
@@ -42,9 +54,9 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const terms = normalizeSearch(query).split(/\s+/);
+  const searchText = normalizeSearch(query).replace(/\s+/g, " ");
   const groups: { title: string; commands: Command[] }[] = [
-    { title: "Jump to", commands: [homeLink, ...sectionLinks] },
+    { title: "Jump to", commands: sectionLinks },
     { title: "Links", commands: links },
     {
       title: "Preferences",
@@ -54,13 +66,14 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
       ],
     },
   ];
-  const results = groups.map(({ title, commands }) => ({
-    title,
-    commands: commands.filter(({ label, keywords }) => {
-      const searchText = normalizeSearch(label + " " + (keywords ?? ""));
-      return terms.every(term => searchText.includes(term));
-    }),
-  })).filter(({ commands }) => commands.length > 0);
+  const terms = searchText.split(" ");
+  const matches = searchText ? groups
+    .flatMap(({ commands }) => commands)
+    .map(command => ({ command, rank: searchRank(command, searchText, terms) }))
+    .filter(({ rank }) => rank > 0)
+    .sort((first, second) => second.rank - first.rank)
+    .map(({ command }) => command) : [];
+  const results = searchText ? (matches.length ? [{ title: "Search results", commands: matches }] : []) : groups;
 
   const toggleSearch = useCallback(() => {
     const panel = dialog.current;
@@ -149,7 +162,10 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
               aria-label="Find a section or command"
               placeholder="Find a section or command…"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                dialog.current?.querySelector(".search-results")?.scrollTo(0, 0);
+              }}
             />
           </div>
           <button type="button" className="search-close" aria-label="Close search" onClick={() => dialog.current?.close()}>

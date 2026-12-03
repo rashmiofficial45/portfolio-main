@@ -2,7 +2,19 @@ import { Workflow, type LucideIcon } from "lucide-react";
 
 type Skill = [label: string, icon: string | LucideIcon, href: string];
 
-export const skillGroups: { name: string; skills: Skill[] }[] = [
+type SkillGroup = {
+  name: string;
+  skills: Skill[];
+};
+
+export const highlightedSkills = new Set([
+  "JavaScript", "TypeScript",
+  "React", "Next.js", "React Query", "Tailwind CSS", "Redux",
+  "Node.js", "Express", "Redis", "Kafka",
+  "Jest", "Vitest",
+]);
+
+export const skillGroups: SkillGroup[] = [
   {
     name: "Languages",
     skills: [
@@ -17,6 +29,7 @@ export const skillGroups: { name: string; skills: Skill[] }[] = [
     skills: [
       ["React", "react", "https://react.dev/learn/installation"],
       ["Next.js", "nextjs", "https://nextjs.org/docs/app/getting-started/installation"],
+      ["React Query", "reactquery", "https://tanstack.com/query/latest/docs/framework/react/installation"],
       ["Tailwind CSS", "tailwindcss", "https://tailwindcss.com/docs/installation"],
       ["Zustand", "zustand", "https://zustand.docs.pmnd.rs/learn/getting-started/introduction.html"],
       ["Redux", "redux", "https://redux.js.org/introduction/getting-started"],

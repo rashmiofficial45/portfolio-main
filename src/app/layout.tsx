@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
+import "./portfolio.css";
 
 export const metadata: Metadata = {
   title: "Rashmi Ranjan Parija | Full-stack developer",

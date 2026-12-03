@@ -1,24 +1,33 @@
+import { House } from "lucide-react";
+import Link from "next/link";
 import { sections } from "@/app/sections";
 import PortfolioControls from "@/components/PortfolioControls";
 
-export default function Navbar() {
-  const sectionLinks = sections.map(({ id, title, icon: Icon, keywords }) => ({
-    href: `#${id}`,
+export default function Navbar({ currentPage }: { currentPage: string }) {
+  const homePrefix = currentPage === "/" ? "" : "/";
+  const homeHref = `${homePrefix}#top`;
+  const sectionLinks = sections.map(({ id, title, href, icon: Icon, keywords, showInNav }) => ({
+    href: href ?? `${homePrefix}#${id}`,
     label: title,
     icon: <Icon size={17} aria-hidden="true" />,
     keywords,
+    showInNav,
   }));
+  const searchLinks = [
+    { href: homeHref, label: "Home", icon: <House size={17} aria-hidden="true" />, keywords: "profile introduction" },
+    ...sectionLinks,
+  ];
 
   return (
     <header className="portfolio-header">
       <div className="portfolio-frame header-inner">
-        <a href="#top" className="wordmark" aria-label="Rashmi Ranjan Parija, home">RP</a>
+        <Link href={homeHref} className="wordmark" aria-label="Rashmi Ranjan Parija, home">RP</Link>
         <nav className="portfolio-nav" aria-label="Main navigation">
-          {sections.filter(section => section.showInNav).map(({ id, title }) => (
-            <a key={id} href={`#${id}`}>{title}</a>
+          {sectionLinks.filter(section => section.showInNav).map(({ href, label }) => (
+            <Link key={href} href={href} aria-current={href === currentPage ? "page" : undefined}>{label}</Link>
           ))}
         </nav>
-        <PortfolioControls sectionLinks={sectionLinks} />
+        <PortfolioControls sectionLinks={searchLinks} />
       </div>
     </header>
   );

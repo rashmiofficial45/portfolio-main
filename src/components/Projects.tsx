@@ -23,9 +23,17 @@ export default function ProjectsSection() {
 
             <div className="project-details">
               <p>{project.description}</p>
-              <ul className="project-highlights">
-                {project.highlights.map(highlight => <li key={highlight}>{highlight}</li>)}
-              </ul>
+              {project.caseStudy ? (
+                <dl className="project-case-study">
+                  {project.caseStudy.map(({ question, answer }) => (
+                    <div key={question}><dt>{question}</dt><dd>{answer}</dd></div>
+                  ))}
+                </dl>
+              ) : (
+                <ul className="project-highlights">
+                  {project.highlights.map(highlight => <li key={highlight}>{highlight}</li>)}
+                </ul>
+              )}
               <ul className="technology-list" aria-label={`Technologies used for ${project.title}`}>
                 {project.technologies.map(technology => <li key={technology}>{technology}</li>)}
               </ul>

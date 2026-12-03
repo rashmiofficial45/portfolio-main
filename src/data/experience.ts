@@ -4,7 +4,7 @@ type ExperienceRole = {
   startDate: string;
   endDate?: string;
   overview: string;
-  achievements: readonly string[];
+  achievements: readonly { area: string; detail: string }[];
   technologies: readonly string[];
 };
 
@@ -31,15 +31,30 @@ export const experience: readonly ExperienceEntry[] = [
         id: "associate-software-engineer",
         title: "Associate Software Engineer",
         startDate: "2023-07",
-        overview: "Built a healthcare app for patients, clinicians, and administrators with single sign-on and role-based access.",
+        overview: "Built patient, clinician, and administrator workflows in a healthcare app with single sign-on and role-based access.",
         achievements: [
-          "45% fewer redundant API calls and 35% faster time to interactive with React Query caching and client-side state management.",
-          "50% faster API responses through Redis caching and database indexing.",
-          "20+ reusable, accessible components in TypeScript and Tailwind CSS, helping the app reach a Lighthouse score of 98+.",
-          "40% less manual work across three dashboards after integrating WebSocket and REST APIs.",
-          "40% shorter release cycles with automated Jest and Vitest checks and 80%+ test coverage.",
+          {
+            area: "API performance",
+            detail: "Improved response times for the healthcare app’s APIs by adding Redis caching for repeat reads and MongoDB indexes for database lookups.",
+          },
+          {
+            area: "Real-time dashboards",
+            detail: "Integrated WebSocket updates and REST APIs across three dashboards, reducing manual operations by 40%.",
+          },
+          {
+            area: "Frontend performance",
+            detail: "Used React Query caching and optimistic updates to cut redundant API calls by 45% and improve time to interactive by 35%.",
+          },
+          {
+            area: "Accessible interfaces",
+            detail: "Built 20+ reusable, accessible components in TypeScript and Tailwind CSS.",
+          },
+          {
+            area: "Release automation",
+            detail: "Maintained 80%+ frontend unit and integration test coverage and gated deployments on Jest and Vitest checks, helping shorten release cycles by 40%.",
+          },
         ],
-        technologies: ["React", "TypeScript", "React Query", "Tailwind CSS", "Redis", "WebSockets", "CI/CD"],
+        technologies: ["React", "TypeScript", "React Query", "Tailwind CSS", "Redis", "MongoDB", "WebSockets", "Jest", "Vitest", "CI/CD"],
       },
     ],
   },

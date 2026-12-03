@@ -48,7 +48,12 @@ export default function ExperienceSection() {
               <div className="experience-details">
                 <p className="experience-overview">{overview}</p>
                 <ul className="experience-achievements">
-                  {achievements.map(achievement => <li key={achievement}>{achievement}</li>)}
+                  {achievements.map(({ area, detail }) => (
+                    <li key={area}>
+                      <strong>{area}</strong>
+                      <p>{detail}</p>
+                    </li>
+                  ))}
                 </ul>
                 <ul className="technology-list" aria-label={`Technologies used at ${employer}`}>
                   {technologies.map(technology => <li key={technology}>{technology}</li>)}

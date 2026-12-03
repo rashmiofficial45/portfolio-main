@@ -22,12 +22,17 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 | --- | --- |
 | Project entries | [`src/data/projects.ts`](src/data/projects.ts) |
 | Employers, roles, and achievements | [`src/data/experience.ts`](src/data/experience.ts) |
+| Degrees and schools | [`src/data/education.ts`](src/data/education.ts) |
 | Skills and skill groups | [`src/data/skills.ts`](src/data/skills.ts) |
 | Certifications and verification links | [`src/data/certifications.ts`](src/data/certifications.ts) |
+| Resources, papers, and reading categories | [`src/data/resources.ts`](src/data/resources.ts) |
 | Resume file and email address | [`src/data/profile.ts`](src/data/profile.ts) |
 | About, profile, or Contact content | The corresponding component in [`src/components`](src/components) |
 
 Copy an existing entry in a data file and update its fields. For a new certification badge, put the WebP in `public/certification-badges` and set `artwork` to its filename without `.webp`. Set `issuerLogo: true` if the artwork is a wide issuer logo.
+
+To add a resource, add an item to a group in `src/data/resources.ts`. To add a category such as Writing later, give it a unique `id`, title, and items. The topic links and page sections use the same list.
+Set `featuredOrder` on an item to include it in the homepage preview.
 
 ### Add or reorder sections
 
@@ -46,6 +51,10 @@ For a new section, import an icon from `lucide-react` and add an entry like this
 ```
 
 Use a unique `id` for the section’s link. You can pass any JSX to `content`, including a new component from `src/components`. The shared section layout provides the heading, divider, and spacing. For a handwritten margin note, add `note: { text: "Read more", side: "right" }` to the entry. To add a block inside an existing section, render it in that section’s content component alongside the current content.
+
+### GitHub activity
+
+The site server reads the public GitHub calendar and public commit search for the profile in `src/data/profile.ts`. The first visit after the hourly cache expires can trigger a background refresh. The bundled snapshots provide a fallback when GitHub is unavailable and there is no cached response. The chart labels a saved calendar as a snapshot.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 

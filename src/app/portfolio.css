@@ -15,6 +15,7 @@
   --activity-2: #85bc9f;
   --activity-3: #4b9272;
   --activity-4: #25674f;
+  --activity-selection-ring: var(--accent);
   --glass-fill: rgb(255 255 255 / 24%);
   --glass-rim: rgb(32 63 47 / 18%);
   --glass-highlight: rgb(255 255 255 / 94%);
@@ -55,14 +56,15 @@
   --activity-2: #555;
   --activity-3: #808080;
   --activity-4: #b8b8b8;
-  --glass-fill: rgb(0 0 0 / 30%);
-  --glass-rim: rgb(255 255 255 / 15%);
-  --glass-highlight: rgb(255 255 255 / 45%);
-  --glass-edge-light: rgb(255 255 255 / 23%);
-  --glass-brightness: 0.78;
-  --search-field-fill: rgb(255 255 255 / 5%);
-  --search-field-edge: rgb(255 255 255 / 12%);
-  --search-field-focus: rgb(255 255 255 / 28%);
+  --activity-selection-ring: #707070;
+  --glass-fill: rgb(0 0 0 / 62%);
+  --glass-rim: #262626;
+  --glass-highlight: transparent;
+  --glass-edge-light: transparent;
+  --glass-brightness: 0.64;
+  --search-field-fill: rgb(0 0 0 / 40%);
+  --search-field-edge: #292929;
+  --search-field-focus: #646464;
 }
 
 .portfolio-frame {
@@ -148,8 +150,13 @@
 }
 
 .portfolio-nav a:hover,
+.portfolio-nav a[aria-current="page"],
 .search-trigger:hover {
   color: var(--accent);
+}
+
+.portfolio-nav a[aria-current="page"] {
+  font-weight: 600;
 }
 
 .toolbar {
@@ -397,7 +404,6 @@
 }
 
 .profile-overview svg,
-.profile-resume-label > svg,
 .contact-method-link svg {
   flex: none;
   color: var(--accent);
@@ -420,8 +426,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px 16px;
-  padding: 8px var(--gutter);
+  gap: 4px 16px;
+  padding: 8px calc(var(--gutter) + 8px);
   border: 1px solid transparent;
   background:
     var(--horizontal-dash) center top / calc(100% - 16px) 1px no-repeat,
@@ -449,17 +455,24 @@
     var(--corner-stroke) right 4px bottom / 1px 9px no-repeat;
 }
 
-.profile-resume-label,
 .profile-resume-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 0 24px;
 }
 
 .profile-resume h2 {
-  font-size: 21px;
-  font-weight: 600;
-  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-resume-arrow {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  color: var(--muted);
 }
 
 .profile-resume-actions a {
@@ -468,21 +481,18 @@
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 4px 12px;
-  font-size: 14px;
-  font-weight: 550;
+  padding-block: 4px;
+  color: #000;
+  font-size: 15px;
+  font-weight: 650;
+  white-space: nowrap;
 }
 
 .profile-resume-actions svg {
   flex: none;
 }
 
-.profile-resume-actions a[download] {
-  color: #000;
-  font-weight: 650;
-}
-
-.dark .profile-resume-actions a[download] {
+.dark .profile-resume-actions a {
   color: var(--ink);
 }
 
@@ -521,7 +531,8 @@
   min-height: 45px;
 }
 
-.section-heading h2 {
+.section-heading h2,
+.profile-resume h2 {
   font-size: 25px;
   font-weight: 550;
   letter-spacing: -0.025em;
@@ -544,6 +555,107 @@
   text-underline-offset: 4px;
 }
 
+.resources-heading {
+  padding-block: var(--section-inset);
+}
+
+.resources-heading p {
+  color: var(--copy);
+  font: inherit;
+  line-height: 1.6;
+}
+
+.resources-back,
+.resources-index a,
+.resources-browse {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 14px;
+}
+
+.resources-back {
+  margin-block: -8px 4px;
+}
+
+.resources-index {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--gutter);
+  margin-block: 8px -8px;
+}
+
+.resources-heading a:hover,
+.resources-browse:hover,
+.resource-link:hover h3 {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.resource-list {
+  border: 1px solid var(--edge);
+}
+
+.resource-list li + li {
+  border-top: 1px solid var(--edge);
+}
+
+.resource-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--gutter);
+  padding: 14px var(--gutter);
+}
+
+.resource-preview .resource-link {
+  align-items: center;
+  padding-block: 8px;
+}
+
+.resources-browse {
+  display: flex;
+  width: fit-content;
+  margin-block-start: 6px;
+  margin-inline-start: auto;
+}
+
+.resource-link:hover {
+  background: var(--soft);
+}
+
+.resource-link:focus-visible {
+  outline-offset: -3px;
+}
+
+.resource-link h3 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.resource-link > svg {
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+.resource-source {
+  margin-top: 2px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.resource-description {
+  margin-top: 6px;
+  color: var(--copy);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
 .activity-figure {
   position: relative;
 }
@@ -552,11 +664,315 @@
   display: grid;
   grid-template-rows: auto repeat(7, auto);
   gap: 3px;
+  padding: 7px;
+  border: 1px solid var(--glass-rim);
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at 18% 0%, var(--glass-edge-light), transparent 63%),
+    linear-gradient(155deg, var(--soft), var(--glass-fill) 62%);
+  box-shadow: inset 0 1px 2px var(--glass-highlight), inset 0 -1px 2px var(--glass-rim), 0 3px 10px #0001;
 }
 
+.dark .contribution-calendar {
+  border-color: #262626;
+  background: rgb(0 0 0 / 88%);
+  box-shadow: inset 0 0 0 1px #141414, 0 3px 10px #0006;
+}
+
+.activity-date-panel,
 .calendar-scroll-hint,
 .activity-profile-caption {
   display: none;
+}
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .activity-date-panel {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .activity-date-controls {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 4px;
+    width: min(100%, 240px);
+  }
+
+  .activity-date-controls > button {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 44px;
+    border-radius: 999px;
+    color: var(--copy);
+    cursor: pointer;
+  }
+
+  .activity-date-controls > .activity-date-trigger {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 5px;
+    padding-inline: 9px;
+    border: 1px solid var(--edge);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .activity-date-trigger time {
+    white-space: nowrap;
+  }
+
+  .activity-date-controls > button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  @media (hover: hover) {
+    .activity-date-controls > button:hover:not(:disabled) {
+      background: var(--soft);
+    }
+  }
+
+  .activity-date-controls > .activity-date-trigger[aria-expanded="true"],
+  .activity-date-controls > button:active:not(:disabled) {
+    background: var(--soft);
+  }
+
+  .activity-date-result {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .activity-date-result strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .contribution-calendar {
+    --calendar-cell-min: 10px;
+
+    gap: 2px;
+    padding: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .contribution-calendar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.activity-calendar-dialog {
+  position: fixed;
+  inset: auto;
+  width: min(246px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: none;
+  touch-action: pan-y pinch-zoom;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.activity-calendar-dialog::backdrop {
+  background: transparent;
+}
+
+.activity-calendar-surface {
+  position: relative;
+  padding: 9px;
+  border: 1px solid var(--edge);
+  border-radius: inherit;
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-calendar-dialog[open] {
+  box-shadow: 0 2px 5px #0001, 0 9px 26px #0003;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .activity-calendar-surface {
+    --activity-glass-tint: rgb(255 255 255 / 57%);
+    --activity-glass-sheen: rgb(255 255 255 / 75%);
+
+    border-color: var(--glass-rim);
+    background:
+      radial-gradient(ellipse at 12% 0%, var(--activity-glass-sheen), transparent 49%),
+      radial-gradient(ellipse at 100% 100%, var(--glass-edge-light), transparent 36%),
+      var(--activity-glass-tint);
+    -webkit-backdrop-filter: blur(2.5px) brightness(var(--glass-brightness)) saturate(1.16);
+    backdrop-filter: blur(2.5px) brightness(var(--glass-brightness)) saturate(1.16);
+    box-shadow: inset 0 1px 3px var(--glass-highlight), inset 0 -1px 4px var(--glass-edge-light);
+  }
+
+  .dark .activity-calendar-surface {
+    --activity-glass-tint: var(--glass-fill);
+    --activity-glass-sheen: transparent;
+  }
+
+  .activity-calendar-surface::after {
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, var(--glass-highlight), transparent 39% 65%, var(--glass-edge-light));
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    content: "";
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .activity-calendar-surface {
+    border-color: var(--edge);
+    background: var(--panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .activity-calendar-surface::after {
+    content: none;
+  }
+}
+
+.activity-calendar-header {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  align-items: center;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.activity-calendar-header > :not(button) {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.activity-calendar-header button,
+.activity-calendar-date {
+  display: grid;
+  place-items: center;
+  min-height: 29px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.activity-calendar-header button {
+  min-height: 32px;
+  color: var(--copy);
+}
+
+.activity-calendar-week,
+.activity-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.activity-calendar-week {
+  padding-block: 2px 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.activity-calendar-date {
+  position: relative;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.activity-calendar-date:not(:disabled)[data-level]:not([data-level="0"])::after {
+  position: absolute;
+  inset-inline-start: calc(50% - 1.5px);
+  inset-block-end: 2px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.65;
+  pointer-events: none;
+  content: "";
+}
+
+@media (hover: hover) {
+  :is(.activity-calendar-header, .activity-calendar-grid) button:hover:not(:disabled):not([aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+}
+
+.activity-calendar-date[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--panel);
+  font-weight: 650;
+}
+
+.dark .activity-calendar-date[aria-pressed="true"] {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1px var(--activity-selection-ring);
+  color: var(--ink);
+}
+
+.activity-calendar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--glass-rim);
+}
+
+.activity-calendar-footer button {
+  min-height: 34px;
+  border-radius: 999px;
+  color: var(--copy);
+  cursor: pointer;
+}
+
+.activity-calendar-footer button:is(:focus-visible, :active),
+.activity-calendar-dialog .activity-calendar-footer button:hover {
+  background: linear-gradient(145deg, var(--glass-edge-light), transparent 70%), var(--glass-fill);
+  box-shadow: inset 0 0 0 1px var(--glass-rim), inset 0 1px 1px var(--glass-highlight), 0 2px 7px #0003;
+  color: var(--ink);
+}
+
+.activity-calendar-latest {
+  padding-inline: 9px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.activity-calendar-close {
+  display: grid;
+  min-width: 34px;
+  place-items: center;
+}
+
+.activity-calendar-dialog button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.portfolio .activity-calendar-dialog button:focus-visible {
+  outline-offset: 1px;
 }
 
 .calendar-month {
@@ -578,6 +994,30 @@ button.calendar-day {
   width: 100%;
   min-width: 0;
   cursor: pointer;
+}
+
+button.calendar-day[data-selected] {
+  position: relative;
+  z-index: 1;
+  background-image: radial-gradient(ellipse at 24% 0%, var(--glass-highlight), transparent 70%);
+  box-shadow: inset 0 -1px 1px var(--glass-rim), 0 0 0 1px var(--activity-selection-ring), 0 1px 4px #0004;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.dark) button.calendar-day[data-selected]::after {
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--accent);
+    border-radius: inherit;
+    pointer-events: none;
+    content: "";
+    animation: activity-glass-pulse 480ms ease-out both;
+  }
+
+  @keyframes activity-glass-pulse {
+    from { opacity: 0.7; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.75); }
+  }
 }
 
 .portfolio .calendar-day:focus-visible {
@@ -608,6 +1048,20 @@ button.calendar-day {
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
+    .activity-tooltip {
+      border-color: var(--glass-rim);
+      border-radius: 12px;
+      background: linear-gradient(145deg, var(--glass-edge-light), transparent 64%),
+        color-mix(in srgb, var(--panel) 76%, transparent);
+      -webkit-backdrop-filter: blur(3px) brightness(var(--glass-brightness)) saturate(1.15);
+      backdrop-filter: blur(3px) brightness(var(--glass-brightness)) saturate(1.15);
+      box-shadow: inset 0 1px 2px var(--glass-highlight), 0 4px 18px #0003;
+    }
+  }
 }
 
 .calendar-day[data-level="1"] { background: var(--activity-1); }
@@ -642,6 +1096,39 @@ button.calendar-day {
   color: var(--copy);
   font-size: 15px;
   line-height: 1.65;
+}
+
+.education-list {
+  border: 1px solid var(--edge);
+}
+
+.education-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 12px;
+  color: var(--copy);
+  font-size: 14px;
+}
+
+.education-entry + .education-entry {
+  border-block-start: 1px solid var(--edge);
+}
+
+.education-entry h3 {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.education-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .experience-entry {
@@ -753,8 +1240,8 @@ button.calendar-day {
   border: 1px solid var(--experience-icon-border);
   border-radius: 9px;
   background: linear-gradient(145deg, var(--glass-edge-light), transparent 52%), var(--glass-fill);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px) brightness(var(--glass-brightness));
+  backdrop-filter: blur(6px) brightness(var(--glass-brightness));
   box-shadow: inset 0 1px 1px var(--glass-highlight), 0 2px 5px #0001;
   color: var(--ink);
 }
@@ -817,6 +1304,11 @@ button.calendar-day {
 
 .experience-achievements li::marker {
   color: var(--muted);
+}
+
+.experience-achievements strong {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 @media (max-width: 480px) {
@@ -930,6 +1422,25 @@ button.calendar-day {
   color: var(--muted);
 }
 
+.project-case-study > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 4px 16px;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--edge);
+}
+
+.project-case-study dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .project-case-study > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .project-shortcut {
   position: absolute;
   inset-block-start: calc((var(--project-row-height) - 44px) / 2);
@@ -1012,6 +1523,12 @@ button.calendar-day {
 
 .technology-list li.skill-badge {
   padding: 0;
+}
+
+.technology-list li.skill-badge-highlighted {
+  border-color: color-mix(in srgb, var(--muted) 35%, var(--edge));
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .skill-badge a {
@@ -1228,9 +1745,10 @@ svg.skill-icon {
 
 .section-note {
   display: none;
+  pointer-events: none;
 }
 
-@media (max-width: 1099px) {
+@media (width < 1100px) {
   .section-note {
     display: inline-flex;
     font-size: 15px;
@@ -1238,6 +1756,10 @@ svg.skill-icon {
 
   .section-heading .section-note-left {
     order: -1;
+  }
+
+  .education-section .section-heading h2 {
+    margin-inline-start: auto;
   }
 
   .section-note-right {
@@ -1292,7 +1814,6 @@ svg.skill-icon {
     position: absolute;
     top: 8px;
     display: inline-flex;
-    pointer-events: none;
     white-space: nowrap;
   }
 
@@ -1379,11 +1900,15 @@ svg.skill-icon {
 }
 
 .search-dialog {
+  --search-glass-blur: 6px;
+  --search-dialog-offset: min(14dvh, 144px);
+
   position: fixed;
   inset: 0;
+  inset-block-end: var(--search-dialog-offset);
   width: min(calc(100% - 28px), 480px);
   height: max-content;
-  max-height: min(452px, calc(100dvh - 32px));
+  max-height: min(452px, calc(100dvh - var(--search-dialog-offset) - 32px));
   margin: auto;
   overflow: hidden;
   border: 1px solid var(--edge);
@@ -1391,6 +1916,11 @@ svg.skill-icon {
   background: var(--panel);
   color: var(--ink);
   box-shadow: 0 18px 70px #0004;
+}
+
+.dark .search-dialog {
+  --glass-fill: rgb(0 0 0 / 44%);
+  --glass-brightness: 0.57;
 }
 
 .search-dialog[open] {
@@ -1406,8 +1936,8 @@ svg.skill-icon {
   .search-dialog {
     border-color: var(--glass-rim);
     background: var(--glass-fill);
-    -webkit-backdrop-filter: blur(9px) brightness(var(--glass-brightness));
-    backdrop-filter: blur(9px) brightness(var(--glass-brightness));
+    -webkit-backdrop-filter: blur(var(--search-glass-blur)) brightness(var(--glass-brightness));
+    backdrop-filter: blur(var(--search-glass-blur)) brightness(var(--glass-brightness));
     box-shadow:
       inset 0 0 0 1px var(--glass-rim),
       inset 0 2px 5px -2px var(--glass-edge-light),
@@ -1586,6 +2116,32 @@ svg.skill-icon {
 }
 
 @media (max-width: 620px) {
+  .search-dialog {
+    --search-glass-blur: 5px;
+    --search-dialog-offset: min(14dvh, 112px);
+    --glass-fill: rgb(255 255 255 / 52%);
+    --glass-highlight: transparent;
+    --glass-edge-light: transparent;
+
+    width: min(320px, calc(100% - 56px));
+    max-height: min(300px, 54dvh);
+    border-radius: 20px;
+  }
+
+  .dark .search-dialog {
+    --glass-fill: rgb(0 0 0 / 56%);
+    --glass-brightness: 0.5;
+  }
+
+  .search-form {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .search-results {
+    padding-inline: 8px;
+  }
+
   .portfolio {
     --page-gutter: 8px;
     --divider-height: 24px;
@@ -1612,7 +2168,8 @@ svg.skill-icon {
     font-size: 13px;
   }
 
-  .section-heading h2 {
+  .section-heading h2,
+  .profile-resume h2 {
     font-size: 22px;
     line-height: 26px;
   }
@@ -1630,15 +2187,20 @@ svg.skill-icon {
 
   .profile-resume-frame {
     grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--gutter);
+  }
+
+  .profile-resume-arrow {
+    display: none;
   }
 
   .profile-resume-actions {
-    flex-wrap: wrap;
-    gap: 4px 20px;
+    column-gap: 14px;
   }
 
   .profile-resume-actions a {
-    padding-inline: 0;
+    gap: 6px;
+    font-size: 13px;
   }
 
   .certification-link {
@@ -1653,16 +2215,6 @@ svg.skill-icon {
 
   .certification-action {
     grid-column: 2;
-  }
-
-  .contribution-calendar {
-    --calendar-cell-min: 10px;
-
-    gap: 2px;
-    padding: 2px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
   }
 
   .calendar-scroll-hint {
@@ -1689,6 +2241,22 @@ svg.skill-icon {
     border-top: 1px solid var(--edge);
     padding-block-start: 8px;
     padding-inline-start: 0;
+  }
+}
+
+@media (max-width: 620px) and (pointer: coarse) {
+  .command-footer {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .portfolio-nav {
+    gap: 4px;
+  }
+
+  .portfolio-nav a {
+    font-size: 12px;
   }
 }
 
