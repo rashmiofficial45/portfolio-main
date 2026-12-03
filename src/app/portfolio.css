@@ -897,8 +897,8 @@ html[data-activity-calendar-open] body {
 .activity-calendar-months {
   display: grid;
   overflow: clip;
-  padding: 2px;
-  margin-inline: -2px;
+  padding: 4px;
+  margin-inline: -4px;
 }
 
 .activity-calendar-grid {
@@ -916,6 +916,7 @@ html[data-activity-calendar-open] body {
 
 .activity-calendar-date {
   position: relative;
+  border: 1px solid transparent;
   color: var(--ink);
   font-size: 12px;
   font-weight: 500;
@@ -936,21 +937,22 @@ html[data-activity-calendar-open] body {
 }
 
 @media (hover: hover) {
-  :is(.activity-calendar-header, .activity-calendar-grid) button:hover:not(:disabled):not([aria-pressed="true"]) {
+  :is(.activity-calendar-header, .activity-calendar-grid) button:hover:not(:disabled, :active, [aria-pressed="true"]) {
     background: color-mix(in srgb, var(--ink) 9%, transparent);
   }
 }
 
-.activity-calendar-date[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--panel);
+.activity-calendar-date:is([aria-pressed="true"], :active) {
+  border-color: var(--activity-selection-ring);
+  background: linear-gradient(150deg, var(--glass-edge-light), transparent 70%),
+    color-mix(in srgb, var(--accent) 14%, var(--glass-fill));
+  box-shadow: inset 0 1px 1px var(--glass-highlight);
   font-weight: 650;
 }
 
-.dark .activity-calendar-date[aria-pressed="true"] {
-  background: var(--soft);
-  box-shadow: inset 0 0 0 1px var(--activity-selection-ring);
-  color: var(--ink);
+.dark .activity-calendar-date:is([aria-pressed="true"], :active) {
+  background: rgb(24 24 24 / 75%);
+  box-shadow: inset 0 1px 1px #222;
 }
 
 .activity-calendar-footer {
@@ -964,6 +966,7 @@ html[data-activity-calendar-open] body {
 
 .activity-calendar-footer button {
   min-height: 34px;
+  border: 1px solid var(--glass-rim);
   border-radius: 999px;
   color: var(--copy);
   cursor: pointer;
@@ -995,6 +998,16 @@ html[data-activity-calendar-open] body {
 
 .portfolio .activity-calendar-dialog button:focus-visible {
   outline-offset: 1px;
+}
+
+.portfolio .activity-calendar-dialog .activity-calendar-date:focus-visible {
+  outline: 1px dashed var(--activity-selection-ring);
+  outline-offset: -2px;
+}
+
+.portfolio .activity-calendar-dialog .activity-calendar-date[aria-pressed="true"]:focus-visible {
+  border-style: dashed;
+  outline: none;
 }
 
 .calendar-month {
