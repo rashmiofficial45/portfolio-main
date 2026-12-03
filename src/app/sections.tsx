@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, BadgeCheck, BookOpen, BriefcaseBusiness, Code2, FolderOpen, Github, GraduationCap, Mail, UserRound, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import { ArrowUpRight, BadgeCheck, BookOpen, BriefcaseBusiness, Code2, FolderOpen, Github, GraduationCap, Mail, UserRound, type LucideIcon } from "lucide-react";
 import AboutSection from "@/components/AboutSection";
 import CertificationsSection from "@/components/CertificationsSection";
 import ContactSection from "@/components/ContactSection";
@@ -9,10 +8,11 @@ import ExperienceSection from "@/components/ExperienceSection";
 import GitHubActivity from "@/components/GitHubActivity";
 import type { PortfolioSectionProps } from "@/components/PortfolioSection";
 import ProjectsSection from "@/components/Projects";
+import { FeaturedResources } from "@/components/ResourceList";
 import SkillsSection from "@/components/SkillSection";
 import { githubProfileUrl } from "@/data/profile";
 import { projects } from "@/data/projects";
-import { featuredResources } from "@/data/resources";
+import { resourcesPath } from "@/data/resources";
 import { getGitHubActivity } from "@/lib/github-activity";
 
 async function GitHubActivitySection() {
@@ -100,29 +100,12 @@ export const sections: SectionEntry[] = [
   {
     id: "resources",
     title: "Resources",
-    href: "/resources",
+    href: resourcesPath,
     icon: BookOpen,
     keywords: "reading list documentation research papers ai react next.js mongodb",
     showInNav: true,
     note: { text: "Worth a read", side: "right" },
-    content: (
-      <>
-        <ul className="resource-list resource-preview">
-          {featuredResources.map(({ title, source, href }) => (
-            <li key={href}>
-              <a className="resource-link" href={href} target="_blank" rel="noopener noreferrer">
-                <div>
-                  <h3>{title}</h3>
-                  <p className="resource-source">{source}</p>
-                </div>
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </a>
-            </li>
-          ))}
-        </ul>
-        <Link className="resources-browse" href="/resources">Browse resources <ArrowRight size={14} aria-hidden="true" /></Link>
-      </>
-    ),
+    content: <FeaturedResources />,
   },
   {
     id: "contact",

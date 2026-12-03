@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import calendarSnapshot from "@/data/github-contributions.json";
 import commitSnapshot from "@/data/github-public-commits.json";
 import { githubProfileUrl } from "@/data/profile";
+import { countCommitsByDay, parseCommitSearchPage } from "@/lib/github-commit-search";
 
 const username = new URL(githubProfileUrl).pathname.split("/")[1];
 const dayInMs = 86_400_000;
@@ -59,42 +60,22 @@ const getCalendar = unstable_cache(async () => {
   return days;
 }, ["github-contribution-calendar", username], refreshOptions);
 
-type CommitSearchPage = {
-  total_count: number;
-  incomplete_results: boolean;
-  items: { commit: { author: { date: string } } }[];
-};
-
-async function searchCommits(start: string, end: string, page: number): Promise<CommitSearchPage> {
+async function searchCommits(start: string, end: string, page: number) {
   const url = new URL("https://api.github.com/search/commits");
   url.searchParams.set("q", `author:${username} author-date:${start}..${end}`);
   url.searchParams.set("per_page", "100");
   url.searchParams.set("page", String(page));
   const response = await githubFetch(url, "application/vnd.github+json");
-  const result = await response.json() as CommitSearchPage;
-  if (result.incomplete_results !== false || !Number.isInteger(result.total_count) ||
-      result.total_count < 0 || !Array.isArray(result.items)) {
-    throw new Error("GitHub returned incomplete commit results");
-  }
-  return result;
+  return parseCommitSearchPage(await response.json());
 }
 
 const getCommitCounts = unstable_cache(async (start: string, end: string) => {
   const first = await searchCommits(start, end, 1);
-  if (first.total_count > 1000) throw new Error("GitHub commit results exceed the search limit");
+  if (first.totalCount > 1000) throw new Error("GitHub commit results exceed the search limit");
 
-  const remaining = Math.max(0, Math.ceil(first.total_count / 100) - 1);
+  const remaining = Math.max(0, Math.ceil(first.totalCount / 100) - 1);
   const pages = await Promise.all(Array.from({ length: remaining }, (_, index) => searchCommits(start, end, index + 2)));
-  const items = [first, ...pages].flatMap(page => page.items);
-  if (items.length !== first.total_count) throw new Error("GitHub commit results changed during the refresh");
-
-  const counts: Record<string, number> = {};
-  for (const item of items) {
-    const date = item.commit.author.date.slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("GitHub returned an invalid commit date");
-    counts[date] = (counts[date] ?? 0) + 1;
-  }
-  return counts;
+  return countCommitsByDay(first, pages);
 }, ["github-public-commit-counts", username], refreshOptions);
 
 export async function getGitHubActivity() {

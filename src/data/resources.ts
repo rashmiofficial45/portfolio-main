@@ -1,4 +1,6 @@
-type Resource = {
+export const resourcesPath = "/resources";
+
+export type Resource = {
   title: string;
   source: string;
   description: string;

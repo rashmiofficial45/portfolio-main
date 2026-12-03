@@ -1,20 +1,15 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rashmi Ranjan Parija’s portfolio
 
-## Getting Started
+A Next.js App Router portfolio with a homepage, a resources library, and a GitHub activity calendar.
 
-First, run the development server:
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install --frozen-lockfile
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open the [local preview](http://localhost:3000). Run `pnpm check` for ESLint and TypeScript, and `pnpm build` to verify the production build.
 
 ## Edit the portfolio
 
@@ -26,13 +21,15 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 | Skills and skill groups | [`src/data/skills.ts`](src/data/skills.ts) |
 | Certifications and verification links | [`src/data/certifications.ts`](src/data/certifications.ts) |
 | Resources, papers, and reading categories | [`src/data/resources.ts`](src/data/resources.ts) |
-| Resume file and email address | [`src/data/profile.ts`](src/data/profile.ts) |
-| About, profile, or Contact content | The corresponding component in [`src/components`](src/components) |
+| Name, headline, location, resume, contact details, and social links | [`src/data/profile.ts`](src/data/profile.ts) |
+| About copy | [`src/components/AboutSection.tsx`](src/components/AboutSection.tsx) |
 
 Copy an existing entry in a data file and update its fields. For a new certification badge, put the WebP in `public/certification-badges` and set `artwork` to its filename without `.webp`. Set `issuerLogo: true` if the artwork is a wide issuer logo.
 
 To add a resource, add an item to a group in `src/data/resources.ts`. To add a category such as Writing later, give it a unique `id`, title, and items. The topic links and page sections use the same list.
 Set `featuredOrder` on an item to include it in the homepage preview.
+
+Set `highlighted: true` on a skill to emphasize its badge. Put the icon, link, and any accessibility label on that same entry.
 
 ### Add or reorder sections
 
@@ -56,16 +53,12 @@ Use a unique `id` for the section’s link. You can pass any JSX to `content`, i
 
 The site server reads the public GitHub calendar and public commit search for the profile in `src/data/profile.ts`. The first visit after the hourly cache expires can trigger a background refresh. The bundled snapshots provide a fallback when GitHub is unavailable and there is no cached response. The chart labels a saved calendar as a snapshot.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Styles
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- [`portfolio.css`](src/app/portfolio.css) owns the shared frame, theme colors, and section styles.
+- [`github-activity.css`](src/app/github-activity.css) owns the heatmap and date picker.
+- [`portfolio-search.css`](src/app/portfolio-search.css) owns the search dialog.
+- [`globals.css`](src/app/globals.css) loads the bundled Geist fonts and provides the Tailwind base styles.
 
 ## Deploy on Vercel
 

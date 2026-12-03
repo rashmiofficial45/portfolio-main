@@ -2,6 +2,7 @@ import { House } from "lucide-react";
 import Link from "next/link";
 import { sections } from "@/app/sections";
 import PortfolioControls from "@/components/PortfolioControls";
+import { profile } from "@/data/profile";
 
 export default function Navbar({ currentPage }: { currentPage: string }) {
   const homePrefix = currentPage === "/" ? "" : "/";
@@ -21,7 +22,7 @@ export default function Navbar({ currentPage }: { currentPage: string }) {
   return (
     <header className="portfolio-header">
       <div className="portfolio-frame header-inner">
-        <Link href={homeHref} className="wordmark" aria-label="Rashmi Ranjan Parija, home">RP</Link>
+        <Link href={homeHref} className="wordmark" aria-label={`${profile.name}, home`}>{profile.initials}</Link>
         <nav className="portfolio-nav" aria-label="Main navigation">
           {sectionLinks.filter(section => section.showInNav).map(({ href, label }) => (
             <Link key={href} href={href} aria-current={href === currentPage ? "page" : undefined}>{label}</Link>

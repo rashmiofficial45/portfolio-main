@@ -1,0 +1,8 @@
+overrides:
+  # Next.js 15 still pins an older PostCSS release.
+  "next>postcss": "^8.5.34"
+
+allowBuilds:
+  # These packages use their platform-specific binaries from the lockfile.
+  "@tailwindcss/oxide": false
+  unrs-resolver: false

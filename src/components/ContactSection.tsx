@@ -1,18 +1,10 @@
 import { Mail, Phone } from "lucide-react";
 import CopyContactButton from "@/components/CopyContactButton";
-import { emailAddress } from "@/data/profile";
-
-const phoneNumber = "+916370984679";
+import { emailAddress, profile, socialLinks } from "@/data/profile";
 
 const contactMethods = [
   { name: "Email", label: "email address", value: emailAddress, href: `mailto:${emailAddress}`, text: emailAddress, icon: Mail },
-  { name: "Phone", label: "phone number", value: phoneNumber, href: `tel:${phoneNumber}`, text: "+91 63709 84679", icon: Phone },
-];
-
-const socialLinks = [
-  { name: "X", icon: "x", href: "https://x.com/RashmiRaPari264" },
-  { name: "GitHub", icon: "github", href: "https://github.com/rashmiofficial45" },
-  { name: "LinkedIn", icon: "linkedin", href: "https://www.linkedin.com/in/rashmi-ranjan-parija/" },
+  { name: "Phone", label: "phone number", value: profile.phone.value, href: `tel:${profile.phone.value}`, text: profile.phone.display, icon: Phone },
 ];
 
 export default function ContactSection() {

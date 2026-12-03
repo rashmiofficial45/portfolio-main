@@ -4,7 +4,7 @@ import {
   ArrowUpRight, ChevronRight, Download, Github, Keyboard, Linkedin, Moon, Search, X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { resume } from "@/data/profile";
+import { githubProfileUrl, linkedInProfileUrl, resume } from "@/data/profile";
 
 type CommandLabel = {
   label: string;
@@ -19,8 +19,8 @@ type Command = LinkCommand | (CommandLabel & { run: () => void; shortcut?: strin
 
 const links: LinkCommand[] = [
   { label: "Download resume", href: resume.href, download: resume.filename, icon: <Download size={17} aria-hidden="true" />, keywords: "cv pdf" },
-  { label: "GitHub profile", href: "https://github.com/rashmiofficial45", external: true, icon: <Github size={17} aria-hidden="true" /> },
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/rashmi-ranjan-parija/", external: true, icon: <Linkedin size={17} aria-hidden="true" /> },
+  { label: "GitHub profile", href: githubProfileUrl, external: true, icon: <Github size={17} aria-hidden="true" /> },
+  { label: "LinkedIn", href: linkedInProfileUrl, external: true, icon: <Linkedin size={17} aria-hidden="true" /> },
 ];
 
 function normalizeSearch(text: string) {

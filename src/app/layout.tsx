@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
+import { profile } from "@/data/profile";
 import "./globals.css";
 import "./portfolio.css";
 
 export const metadata: Metadata = {
-  title: "Rashmi Ranjan Parija | Full-stack developer",
-  description: "Portfolio of Rashmi Ranjan Parija, a full-stack developer based in Bhubaneswar, India.",
+  title: {
+    default: `${profile.name} | ${profile.role}`,
+    template: `%s | ${profile.name}`,
+  },
+  description: `Portfolio of ${profile.name}, a full-stack developer based in ${profile.location}.`,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

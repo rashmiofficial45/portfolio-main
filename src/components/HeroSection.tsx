@@ -1,6 +1,6 @@
 import { BriefcaseBusiness, Download, Eye, Mail, MapPin } from "lucide-react";
 import { SectionNote } from "@/components/PortfolioSection";
-import { emailAddress, resume } from "@/data/profile";
+import { emailAddress, profile, resume } from "@/data/profile";
 
 export default function HeroSection() {
   return (
@@ -8,20 +8,20 @@ export default function HeroSection() {
       <div className="portfolio-cover" aria-hidden="true">
         <div className="cover-rules" />
         <div className="cover-sheet">
-          <span className="cover-mark">RP</span>
+          <span className="cover-mark">{profile.initials}</span>
         </div>
       </div>
 
       <div className="profile-heading">
         <SectionNote text="Start here" side="right" />
-        <h1 id="profile-title">Rashmi Ranjan Parija</h1>
-        <p>Full-stack developer · React, TypeScript &amp; Next.js</p>
+        <h1 id="profile-title">{profile.name}</h1>
+        <p>{profile.role} · {profile.specialties}</p>
       </div>
       <div className="profile-divider" aria-hidden="true" />
 
       <ul className="profile-overview" aria-label="Overview">
-        <li><BriefcaseBusiness size={18} aria-hidden="true" /> 3+ years of experience</li>
-        <li><MapPin size={18} aria-hidden="true" /> Bhubaneswar, India</li>
+        <li><BriefcaseBusiness size={18} aria-hidden="true" /> {profile.experience}</li>
+        <li><MapPin size={18} aria-hidden="true" /> {profile.location}</li>
         <li><a href={`mailto:${emailAddress}`}><Mail size={18} aria-hidden="true" /> {emailAddress}</a></li>
       </ul>
 
