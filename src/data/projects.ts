@@ -65,7 +65,7 @@ export const projects: Project[] = [
     ],
     technologies: ["Next.js", "Convex", "Clerk", "shadcn/ui"],
     github: "https://github.com/rashmiofficial45/file-storage-app",
-    live: "https://file-storage-app-nine.vercel.app/",
+    live: "https://files.rashmiranjanparija.in/",
     icon: FolderSync,
   },
   {
