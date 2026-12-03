@@ -1,8 +1,8 @@
 "use client";
 
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { animate, useReducedMotion } from "motion/react";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { animate, AnimatePresence, motion, useIsPresent, usePresenceData, useReducedMotion } from "motion/react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import type { ActivityDay } from "@/lib/github-activity";
 
@@ -27,6 +27,59 @@ function positionCalendar(dialog: HTMLDialogElement, trigger: HTMLButtonElement)
   return opensAbove;
 }
 
+function CalendarMonth({
+  days, first, leadingDays, cursor, selectedIndex, onKeyDown, onSelect,
+}: {
+  days: ActivityDay[];
+  first: number;
+  leadingDays: number;
+  cursor: number;
+  selectedIndex: number;
+  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
+  onSelect: (index: number) => void;
+}) {
+  const present = useIsPresent();
+  const direction: number = usePresenceData() ?? 0;
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <motion.div
+      className="activity-calendar-grid"
+      role="group"
+      aria-label="Days of the month"
+      aria-hidden={!present || undefined}
+      inert={!present}
+      onKeyDown={onKeyDown}
+      initial={reduceMotion ? false : { opacity: 0, x: direction * 22 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={reduceMotion ? undefined : { opacity: 0, x: direction * -22, transition: { duration: 0.18, ease: "easeIn" } }}
+      transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {Array.from({ length: leadingDays }, (_, index) => <span key={index} aria-hidden="true" />)}
+      {days.map((day, offset) => {
+        const index = first + offset;
+        const label = fullDate.format(new Date(day.date));
+        const count = day.contributions;
+        return (
+          <button
+            key={day.date}
+            type="button"
+            className="activity-calendar-date"
+            data-picker-day={index}
+            data-level={day.level}
+            aria-label={`${label}, ${count} ${count === 1 ? "contribution" : "contributions"}`}
+            aria-pressed={index === selectedIndex}
+            tabIndex={index === cursor ? 0 : -1}
+            onClick={() => onSelect(index)}
+          >
+            {Number(day.date.slice(8))}
+          </button>
+        );
+      })}
+    </motion.div>
+  );
+}
+
 export default function ActivityDatePicker({
   days,
   selectedIndex,
@@ -39,15 +92,14 @@ export default function ActivityDatePicker({
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const surface = useRef<HTMLDivElement>(null);
-  const dayGrid = useRef<HTMLDivElement>(null);
-  const monthAnimation = useRef<ReturnType<typeof animate> | null>(null);
   const wheel = useRef({ time: 0, distance: 0, handled: false });
-  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
-  const swiped = useRef(false);
+  const swipe = useRef<{ id: number; x: number; y: number; inside: boolean } | null>(null);
+  const ignorePointerClick = useRef(false);
   const dialogId = useId();
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(selectedIndex);
+  const [direction, setDirection] = useState(0);
   const lastIndex = days.length - 1;
   const selected = days[selectedIndex];
   const selectedLabel = shortDate.format(new Date(selected.date));
@@ -60,11 +112,28 @@ export default function ActivityDatePicker({
   const firstDate = new Date(days[first].date);
   const leadingDays = firstDate.getUTCDay();
 
+  useLayoutEffect(() => {
+    if (!open) return;
+
+    const root = document.documentElement;
+    const { scrollX, scrollY, innerWidth } = window;
+    root.style.setProperty("--activity-page-top", `${-scrollY}px`);
+    root.style.setProperty("--activity-page-gutter", `${innerWidth - root.clientWidth}px`);
+    root.setAttribute("data-activity-calendar-open", "");
+
+    return () => {
+      root.removeAttribute("data-activity-calendar-open");
+      root.style.removeProperty("--activity-page-top");
+      root.style.removeProperty("--activity-page-gutter");
+      window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+    };
+  }, [open]);
+
   useEffect(() => {
     const panel = dialog.current;
     if (!panel) return;
     function preventUnneededScroll(event: WheelEvent) {
-      if (event.ctrlKey || !panel) return;
+      if (event.ctrlKey || !panel?.open) return;
       const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
       if (horizontal || panel.scrollHeight <= panel.clientHeight) event.preventDefault();
     }
@@ -84,23 +153,21 @@ export default function ActivityDatePicker({
     }
 
     window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, { passive: true });
-    return () => {
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition);
-    };
+    return () => window.removeEventListener("resize", updatePosition);
   }, [open]);
 
   function focusDay(index: number) {
-    dialog.current?.querySelector<HTMLButtonElement>(`[data-picker-day="${index}"]`)?.focus({ preventScroll: true });
+    dialog.current?.querySelector<HTMLButtonElement>(`.activity-calendar-grid:not([inert]) [data-picker-day="${index}"]`)?.focus({ preventScroll: true });
   }
 
   function openCalendar() {
     if (!dialog.current || !trigger.current || !surface.current) return;
     wheel.current = { time: 0, distance: 0, handled: false };
-    swiped.current = false;
+    ignorePointerClick.current = false;
+    swipe.current = null;
     flushSync(() => {
       setCursor(selectedIndex);
+      setDirection(0);
       setOpen(true);
     });
     dialog.current.showModal();
@@ -118,17 +185,10 @@ export default function ActivityDatePicker({
 
   function moveCursor(index: number) {
     const next = Math.max(0, Math.min(index, lastIndex));
-    flushSync(() => setCursor(next));
-    if ((next < first || next >= end) && dialog.current && trigger.current) {
-      positionCalendar(dialog.current, trigger.current);
-      if (dayGrid.current && !reduceMotion) {
-        monthAnimation.current?.stop();
-        monthAnimation.current = animate(dayGrid.current, {
-          transform: [`translateX(${next < first ? -10 : 10}px)`, "translateX(0px)"],
-          opacity: [0.55, 1],
-        }, { duration: 0.18, ease: [0.16, 1, 0.3, 1] });
-      }
-    }
+    flushSync(() => {
+      if (next < first || next >= end) setDirection(Math.sign(next - cursor));
+      setCursor(next);
+    });
     focusDay(next);
   }
 
@@ -208,33 +268,39 @@ export default function ActivityDatePicker({
           }
         }}
         onPointerDown={(event) => {
-          swiped.current = false;
-          if (event.isPrimary && event.pointerType !== "mouse" && event.target !== event.currentTarget) {
-            swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-          }
+          if (!event.isPrimary) return;
+          ignorePointerClick.current = false;
+          if (event.pointerType === "mouse") return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          swipe.current = {
+            id: event.pointerId, x: event.clientX, y: event.clientY,
+            inside: event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom,
+          };
         }}
-        onPointerCancel={() => { swipe.current = null; }}
+        onPointerCancel={(event) => {
+          if (swipe.current?.id !== event.pointerId) return;
+          swipe.current = null;
+          ignorePointerClick.current = true;
+        }}
         onPointerUp={(event) => {
           const start = swipe.current;
           if (!start || start.id !== event.pointerId) return;
           swipe.current = null;
           const x = event.clientX - start.x;
           const y = event.clientY - start.y;
-          if (Math.abs(x) >= 30 && Math.abs(x) > Math.abs(y) * 1.25) {
-            swiped.current = true;
-            moveMonth(Math.sign(x));
-          }
+          ignorePointerClick.current = Math.abs(x) >= 12 || Math.abs(y) >= 12;
+          if (start.inside && Math.abs(x) >= 30 && Math.abs(x) > Math.abs(y) * 1.25) moveMonth(x > 0 ? -1 : 1);
         }}
         onClickCapture={(event) => {
-          if (swiped.current && event.detail > 0) {
+          if (ignorePointerClick.current && event.detail > 0) {
             event.preventDefault();
             event.stopPropagation();
-            swiped.current = false;
+            ignorePointerClick.current = false;
           }
         }}
         onClose={() => {
-          setOpen(false);
-          if (document.activeElement === document.body) trigger.current?.focus({ preventScroll: true });
+          flushSync(() => setOpen(false));
+          trigger.current?.focus({ preventScroll: true });
         }}
         onClick={(event) => {
           if (event.target !== event.currentTarget) return;
@@ -257,28 +323,21 @@ export default function ActivityDatePicker({
           <div className="activity-calendar-week" aria-hidden="true">
             {weekdays.map(day => <span key={day}>{day}</span>)}
           </div>
-          <div ref={dayGrid} className="activity-calendar-grid" role="group" aria-label="Days of the month" onKeyDown={navigateDays}>
-            {Array.from({ length: leadingDays }, (_, index) => <span key={index} aria-hidden="true" />)}
-            {days.slice(first, end).map((day, offset) => {
-              const index = first + offset;
-              const label = fullDate.format(new Date(day.date));
-              const count = day.contributions;
-              return (
-                <button
-                  key={day.date}
-                  type="button"
-                  className="activity-calendar-date"
-                  data-picker-day={index}
-                  data-level={day.level}
-                  aria-label={`${label}, ${count} ${count === 1 ? "contribution" : "contributions"}`}
-                  aria-pressed={index === selectedIndex}
-                  tabIndex={index === cursor ? 0 : -1}
-                  onClick={() => selectAndClose(index)}
-                >
-                  {Number(day.date.slice(8))}
-                </button>
-              );
-            })}
+          <div className="activity-calendar-months">
+            {open && (
+              <AnimatePresence initial={false} custom={direction}>
+                <CalendarMonth
+                  key={monthIndex}
+                  days={days.slice(first, end)}
+                  first={first}
+                  leadingDays={leadingDays}
+                  cursor={cursor}
+                  selectedIndex={selectedIndex}
+                  onKeyDown={navigateDays}
+                  onSelect={selectAndClose}
+                />
+              </AnimatePresence>
+            )}
           </div>
           <div className="activity-calendar-footer">
             <button type="button" className="activity-calendar-latest" onClick={() => selectAndClose(lastIndex)}>Latest date</button>
