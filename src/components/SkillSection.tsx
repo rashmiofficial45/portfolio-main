@@ -9,13 +9,13 @@ export default function SkillsSection() {
           <dt>{name}</dt>
           <dd>
             <ul className="technology-list">
-              {skills.map(({ label, icon: Icon, href, highlighted, needsLightBacking, accessibleLabel }) => (
+              {skills.map(({ label, icon: Icon, iconExtension = "svg", href, highlighted, needsLightBacking, accessibleLabel }) => (
                 <li className={highlighted ? "skill-badge skill-badge-highlighted" : "skill-badge"} key={label}>
                   <a href={href} target="_blank" rel="noopener" aria-label={accessibleLabel}>
                     {typeof Icon === "string" ? (
                       <Image
                         className={needsLightBacking ? "skill-icon skill-icon-dark-mark" : "skill-icon"}
-                        src={`/stack-icons/${Icon}.svg`}
+                        src={`/stack-icons/${Icon}.${iconExtension}`}
                         width={16}
                         height={16}
                         alt=""

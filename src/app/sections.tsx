@@ -10,16 +10,16 @@ import type { PortfolioSectionProps } from "@/components/PortfolioSection";
 import ProjectsSection from "@/components/Projects";
 import { FeaturedResources } from "@/components/ResourceList";
 import SkillsSection from "@/components/SkillSection";
+import { certificationGroups } from "@/data/certifications";
 import { githubProfileUrl } from "@/data/profile";
 import { projects } from "@/data/projects";
 import { resourcesPath } from "@/data/resources";
-import { getGitHubActivity } from "@/lib/github-activity";
+import { getSavedGitHubActivity } from "@/lib/github-activity";
 
-async function GitHubActivitySection() {
-  const activity = await getGitHubActivity();
-  const range = `${activity.days[0].date}:${activity.days.at(-1)?.date}`;
-  return <GitHubActivity key={range} {...activity} />;
-}
+const certificationCount = certificationGroups.reduce(
+  (total, group) => total + group.certifications.length,
+  0,
+);
 
 type SectionEntry = Omit<PortfolioSectionProps, "children"> & {
   content: ReactNode;
@@ -46,7 +46,7 @@ export const sections: SectionEntry[] = [
     icon: FolderOpen,
     keywords: "selected work apps portfolio",
     showInNav: true,
-    headingSuffix: <> <span className="project-count" aria-hidden="true">({projects.length})</span></>,
+    headingSuffix: <> <span className="section-count" aria-hidden="true">({projects.length})</span></>,
     note: { text: "What I built", side: "right" },
   },
   {
@@ -71,13 +71,14 @@ export const sections: SectionEntry[] = [
     title: "Certifications",
     content: <CertificationsSection />,
     icon: BadgeCheck,
+    headingSuffix: <> <span className="section-count" aria-hidden="true">({certificationCount})</span></>,
     keywords: "certificates credentials anthropic claude aws google cloud gcp 100xdevs meta coursera",
     note: { text: "Verify badges", side: "left" },
   },
   {
     id: "activity",
     title: "GitHub activity",
-    content: <GitHubActivitySection />,
+    content: <GitHubActivity initialDays={getSavedGitHubActivity()} />,
     icon: Github,
     keywords: "calendar contributions commits",
     className: "activity-section",

@@ -1,7 +1,9 @@
 "use client";
 
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { animate, AnimatePresence, motion, useIsPresent, usePresenceData, useReducedMotion } from "motion/react";
+import { AnimatePresence, domAnimation, LazyMotion, useIsPresent, usePresenceData, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
+import { animate } from "motion/mini";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import type { ActivityDay } from "@/lib/github-activity";
@@ -43,7 +45,7 @@ function CalendarMonth({
   const reduceMotion = useReducedMotion();
 
   return (
-    <motion.div
+    <m.div
       className="activity-calendar-grid"
       role="group"
       aria-label="Days of the month"
@@ -76,7 +78,7 @@ function CalendarMonth({
           </button>
         );
       })}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -325,18 +327,20 @@ export default function ActivityDatePicker({
           </div>
           <div className="activity-calendar-months">
             {open && (
-              <AnimatePresence initial={false} custom={direction}>
-                <CalendarMonth
-                  key={monthIndex}
-                  days={days.slice(first, end)}
-                  first={first}
-                  leadingDays={leadingDays}
-                  cursor={cursor}
-                  selectedIndex={selectedIndex}
-                  onKeyDown={navigateDays}
-                  onSelect={selectAndClose}
-                />
-              </AnimatePresence>
+              <LazyMotion features={domAnimation} strict>
+                <AnimatePresence initial={false} custom={direction}>
+                  <CalendarMonth
+                    key={monthIndex}
+                    days={days.slice(first, end)}
+                    first={first}
+                    leadingDays={leadingDays}
+                    cursor={cursor}
+                    selectedIndex={selectedIndex}
+                    onKeyDown={navigateDays}
+                    onSelect={selectAndClose}
+                  />
+                </AnimatePresence>
+              </LazyMotion>
             )}
           </div>
           <div className="activity-calendar-footer">

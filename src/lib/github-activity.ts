@@ -6,7 +6,8 @@ import { countCommitsByDay, parseCommitSearchPage } from "@/lib/github-commit-se
 
 const username = new URL(githubProfileUrl).pathname.split("/")[1];
 const dayInMs = 86_400_000;
-const refreshOptions = { revalidate: 3600 };
+const calendarRefreshSeconds = 300;
+const commitRefreshSeconds = 3600;
 
 export type ActivityDay = {
   date: string;
@@ -58,7 +59,7 @@ const getCalendar = unstable_cache(async () => {
     throw new Error("GitHub returned an incomplete contribution calendar");
   }
   return days;
-}, ["github-contribution-calendar", username], refreshOptions);
+}, ["github-contribution-calendar", username], { revalidate: calendarRefreshSeconds });
 
 async function searchCommits(start: string, end: string, page: number) {
   const url = new URL("https://api.github.com/search/commits");
@@ -76,19 +77,27 @@ const getCommitCounts = unstable_cache(async (start: string, end: string) => {
   const remaining = Math.max(0, Math.ceil(first.totalCount / 100) - 1);
   const pages = await Promise.all(Array.from({ length: remaining }, (_, index) => searchCommits(start, end, index + 2)));
   return countCommitsByDay(first, pages);
-}, ["github-public-commit-counts", username], refreshOptions);
+}, ["github-public-commit-counts", username], { revalidate: commitRefreshSeconds });
+
+const savedCounts: Record<string, number | undefined> = commitSnapshot;
+
+function withCommitCounts(calendar: CalendarDay[], counts?: Record<string, number>) {
+  return calendar.map(day => ({
+    ...day,
+    commits: counts ? (counts[day.date] ?? 0) : (savedCounts[day.date] ?? null),
+  }));
+}
+
+export function getSavedGitHubActivity() {
+  return withCommitCounts(savedCalendar);
+}
 
 export async function getGitHubActivity() {
-  const liveCalendar = await getCalendar().catch(() => null);
-  const calendar = liveCalendar ?? savedCalendar;
-  const counts = await getCommitCounts(calendar[0].date, calendar[calendar.length - 1].date).catch(() => null);
-  const savedCounts: Record<string, number | undefined> = commitSnapshot;
+  const calendar = await getCalendar();
+  const latestDate = calendar[calendar.length - 1].date;
+  const yesterday = new Date(Date.now() - dayInMs).toISOString().slice(0, 10);
+  if (latestDate < yesterday) throw new Error("GitHub returned an outdated contribution calendar");
 
-  return {
-    days: calendar.map(day => ({
-      ...day,
-      commits: counts ? (counts[day.date] ?? 0) : (savedCounts[day.date] ?? null),
-    })),
-    savedCalendar: !liveCalendar,
-  };
+  const counts = await getCommitCounts(calendar[0].date, latestDate).catch(() => undefined);
+  return withCommitCounts(calendar, counts);
 }

@@ -22,10 +22,10 @@ export default function Navbar({ currentPage }: { currentPage: string }) {
   return (
     <header className="portfolio-header">
       <div className="portfolio-frame header-inner">
-        <Link href={homeHref} className="wordmark" aria-label={`${profile.name}, home`}>{profile.initials}</Link>
+        <Link href={homeHref} className="wordmark" aria-label={`${profile.initials}, ${profile.name} home`}>{profile.initials}</Link>
         <nav className="portfolio-nav" aria-label="Main navigation">
           {sectionLinks.filter(section => section.showInNav).map(({ href, label }) => (
-            <Link key={href} href={href} aria-current={href === currentPage ? "page" : undefined}>{label}</Link>
+            <Link key={href} href={href} prefetch={false} aria-current={href === currentPage ? "page" : undefined}>{label}</Link>
           ))}
         </nav>
         <PortfolioControls sectionLinks={searchLinks} />

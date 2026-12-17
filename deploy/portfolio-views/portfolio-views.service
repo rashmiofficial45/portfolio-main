@@ -1,0 +1,16 @@
+[Unit]
+Description=First-party portfolio view counter
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/portfolio-views/server.py
+EnvironmentFile=/etc/portfolio-views.env
+DynamicUser=yes
+StateDirectory=portfolio-views
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

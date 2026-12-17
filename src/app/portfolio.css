@@ -916,7 +916,7 @@
   border: 1px solid var(--edge);
 }
 
-.project-count {
+.section-count {
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 13px;
@@ -1450,6 +1450,18 @@ svg.skill-icon {
   padding: 6px var(--gutter);
   color: var(--muted);
   font-size: 13px;
+}
+
+.portfolio-views {
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 24px;
+  padding-block: 2px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 790px) {

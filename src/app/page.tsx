@@ -3,8 +3,6 @@ import PortfolioLayout from "@/components/PortfolioLayout";
 import PortfolioSection from "@/components/PortfolioSection";
 import { sections } from "./sections";
 
-export const revalidate = 3600;
-
 export default function Home() {
   return (
     <PortfolioLayout>

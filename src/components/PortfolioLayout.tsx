@@ -17,7 +17,7 @@ export default function PortfolioLayout({
         <main id="main-content" tabIndex={-1}>
           {children}
         </main>
-        <Footer />
+        <Footer showViewCount={currentPage === "/"} />
       </div>
     </div>
   );

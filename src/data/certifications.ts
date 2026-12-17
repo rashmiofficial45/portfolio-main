@@ -59,6 +59,27 @@ const cloudCertifications: Certification[] = [
 
 const developmentCertifications: Certification[] = [
   {
+    title: "Agent Evaluation and Observability with Claude",
+    issuer: "Udacity",
+    issuedOn: "2026-12-12",
+    href: "https://www.udacity.com/certificate/e/8c65a76b-7268-4f4c-8ec1-7eee3994d296",
+    artwork: "udacity-agent-evaluation",
+  },
+  {
+    title: "Bounded Autonomy and Guardrails with Claude and Claude Code",
+    issuer: "Udacity",
+    issuedOn: "2026-12-11",
+    href: "https://www.udacity.com/certificate/e/c4e3e020-f4af-11f1-a717-d34d562b75ba",
+    artwork: "udacity-bounded-autonomy",
+  },
+  {
+    title: "Harness Engineering with Claude and Claude Code",
+    issuer: "Udacity",
+    issuedOn: "2026-12-10",
+    href: "https://www.udacity.com/certificate/e/78412c38-f431-11f1-a8ee-9ba1cf0ba225",
+    artwork: "udacity-harness-engineering",
+  },
+  {
     title: "Web Dev & DevOps (0-1) | Cohort 2.0",
     issuer: "100xDevs",
     issuedOn: "2026-12-02",

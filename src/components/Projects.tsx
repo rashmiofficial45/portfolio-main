@@ -1,4 +1,5 @@
 import { ArrowUpRight, ChevronDown } from "lucide-react";
+import Link from "next/link";
 import { projects } from "@/data/projects";
 
 export default function ProjectsSection() {
@@ -38,8 +39,15 @@ export default function ProjectsSection() {
                 {project.technologies.map(technology => <li key={technology}>{technology}</li>)}
               </ul>
               <div className="project-links">
+                {project.caseStudyLink && (
+                  <Link href={project.caseStudyLink.href} aria-label={`${project.caseStudyLink.label} for ${project.title}`}>
+                    {project.caseStudyLink.label} <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
+                )}
                 {project.live && (
-                  <a href={project.live} target="_blank" rel="noopener" aria-label={`Live demo for ${project.title}`}>Live demo <ArrowUpRight size={14} aria-hidden="true" /></a>
+                  <a href={project.live} target="_blank" rel="noopener" aria-label={`${project.liveLabel ?? "Live demo"} for ${project.title}`}>
+                    {project.liveLabel ?? "Live demo"} <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
                 )}
                 <a href={project.github} target="_blank" rel="noopener" aria-label={`Source code for ${project.title}`}>Source code <ArrowUpRight size={14} aria-hidden="true" /></a>
               </div>
@@ -50,7 +58,9 @@ export default function ProjectsSection() {
             href={project.live ?? project.github}
             target="_blank"
             rel="noopener"
-            aria-label={`Open ${project.title} ${project.live ? "demo" : "repository"}`}
+            aria-label={project.live
+              ? `${project.liveLabel ?? "Live demo"} for ${project.title}`
+              : `Open ${project.title} repository`}
           >
             <ArrowUpRight size={17} aria-hidden="true" />
           </a>

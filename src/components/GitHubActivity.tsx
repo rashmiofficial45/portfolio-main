@@ -17,7 +17,34 @@ function contributionLabel(count: number) {
   return count + (count === 1 ? " contribution" : " contributions");
 }
 
-export default function GitHubActivity({ days, savedCalendar }: { days: ActivityDay[]; savedCalendar: boolean }) {
+export default function GitHubActivity({ initialDays }: { initialDays: ActivityDay[] }) {
+  const [liveDays, setLiveDays] = useState<ActivityDay[] | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function refresh() {
+      const response = await fetch("/api/github-activity", { signal: controller.signal });
+      if (!response.ok) return;
+      const days: ActivityDay[] = await response.json();
+      if (!controller.signal.aborted && days.length) setLiveDays(days);
+    }
+
+    void refresh().catch(() => {
+      // The saved calendar is still available if GitHub cannot be reached.
+    });
+    return () => controller.abort();
+  }, []);
+
+  const days = liveDays ?? initialDays;
+  return <GitHubActivityCalendar
+    key={`${days[0].date}:${days.at(-1)?.date}`}
+    days={days}
+    savedCalendar={liveDays === null}
+  />;
+}
+
+function GitHubActivityCalendar({ days, savedCalendar }: { days: ActivityDay[]; savedCalendar: boolean }) {
   const figure = useRef<HTMLElement>(null);
   const calendar = useRef<HTMLDivElement>(null);
   const lastDayIndex = days.length - 1;

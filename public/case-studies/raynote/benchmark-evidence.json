@@ -1,0 +1,93 @@
+{
+  "archiveCommit": "985802fcba8fea29c4992f91b19e2207a4534c23",
+  "search": {
+    "date": "2026-10-11",
+    "sourceCommit": "e598b09664e11a4366c98b5fcb1d6747c397d77f",
+    "notes": 47,
+    "indexedTextMb": 10.5,
+    "iterations": 5,
+    "timingsMs": [
+      {
+        "query": "a",
+        "before": 2846.97,
+        "after": 0.091
+      },
+      {
+        "query": "p",
+        "before": 2269.24,
+        "after": 0.149
+      },
+      {
+        "query": "pe",
+        "before": 78.91,
+        "after": 0.188
+      },
+      {
+        "query": "performance",
+        "before": 0.32,
+        "after": 3.017
+      }
+    ]
+  },
+  "cache": {
+    "date": "2026-11-02",
+    "scope": "Isolated serialized-cache accounting and lookup microbenchmark; not native/WebKit process footprint",
+    "baseline": {
+      "entries": 25,
+      "trackedBytes": 350,
+      "retainedStringBytes": 10000350,
+      "maxBytes": 8388608,
+      "lookup100kMs": [
+        7.833292,
+        7.304667000000023,
+        7.157749999999993,
+        5.743290999999999,
+        5.532625000000024,
+        5.746915999999999,
+        5.711000000000013,
+        5.6106670000000065,
+        5.719124999999991
+      ],
+      "medianLookup100kMs": 5.743290999999999
+    },
+    "fixed": {
+      "entries": 20,
+      "trackedBytes": 8000280,
+      "retainedStringBytes": 8000280,
+      "maxBytes": 8388608,
+      "lookup100kMs": [
+        8.445625000000007,
+        7.492250000000013,
+        5.55125000000001,
+        5.605542000000014,
+        5.7409999999999854,
+        5.724041999999997,
+        5.7743750000000205,
+        5.761832999999967,
+        5.786457999999982
+      ],
+      "medianLookup100kMs": 5.761832999999967
+    }
+  },
+  "nativeAudit": {
+    "date": "2026-10-30",
+    "buildCommit": "dff544900680a1d91e4aa347b5dadfb641f6d00f",
+    "environment": "Apple M3, 8 GB unified memory, macOS 27.2",
+    "coldLaunchMs": [
+      1794.180166,
+      466.9345830000002,
+      432.4807089999995,
+      494.62975000000006,
+      555.0542080000014
+    ],
+    "warmLaunchMs": [
+      487.7077910000007,
+      548.4257499999985,
+      456.5886249999967,
+      536.6992499999978,
+      602.4396249999991
+    ],
+    "showHideCycles": 50,
+    "showHideTotalMs": 8204.245165999979
+  }
+}

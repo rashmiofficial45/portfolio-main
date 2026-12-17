@@ -3,6 +3,7 @@ import { Workflow, type LucideIcon } from "lucide-react";
 type Skill = {
   label: string;
   icon: string | LucideIcon;
+  iconExtension?: "webp";
   href: string;
   highlighted?: boolean;
   needsLightBacking?: boolean;
@@ -31,7 +32,7 @@ export const skillGroups: SkillGroup[] = [
       { label: "Next.js", icon: "nextjs", href: "https://nextjs.org/docs/app/getting-started/installation", highlighted: true, needsLightBacking: true },
       { label: "React Query", icon: "reactquery", href: "https://tanstack.com/query/latest/docs/framework/react/installation", highlighted: true },
       { label: "Tailwind CSS", icon: "tailwindcss", href: "https://tailwindcss.com/docs/installation", highlighted: true },
-      { label: "Zustand", icon: "zustand", href: "https://zustand.docs.pmnd.rs/learn/getting-started/introduction.html" },
+      { label: "Zustand", icon: "zustand", iconExtension: "webp", href: "https://zustand.docs.pmnd.rs/learn/getting-started/introduction.html" },
       { label: "Redux", icon: "redux", href: "https://redux.js.org/introduction/getting-started", highlighted: true },
       { label: "Motion", icon: "motion", href: "https://motion.dev/docs/react", needsLightBacking: true },
       { label: "Sass", icon: "sass", href: "https://sass-lang.com/install/" },
