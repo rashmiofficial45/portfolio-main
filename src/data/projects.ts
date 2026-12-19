@@ -1,10 +1,6 @@
 import { BrainCircuit, FolderSync, GraduationCap, NotebookPen, type LucideIcon } from "lucide-react";
-import { performanceStudiesPath } from "./performance-studies";
-
-type CaseStudyEntry = {
-  question: string;
-  answer: string;
-};
+import { fileStoreBenchmark, performanceStudiesPath, wehubBenchmark } from "./performance-studies";
+import rayNoteEvidence from "../../public/case-studies/raynote/benchmark-evidence.json";
 
 type Project = {
   title: string;
@@ -14,89 +10,125 @@ type Project = {
   technologies: string[];
   github: string;
   live?: string;
-  liveLabel?: string;
-  caseStudyLink?: { href: string; label: string };
+  evidence?: { href: string; label: string };
   icon: LucideIcon;
-} & (
-  | { highlights: string[]; caseStudy?: never }
-  | { caseStudy: CaseStudyEntry[]; highlights?: never }
-);
+  caseStudy: { question: string; answer: string; source?: { href: string; label: string } }[];
+};
+
+const [, , wehubBefore, wehubAfter] = wehubBenchmark[0];
+const [, , , , fileBefore, fileAfter] = fileStoreBenchmark[0];
+const { search } = rayNoteEvidence;
+const [letter, , , word] = search.timingsMs;
 
 export const projects: Project[] = [
   {
     title: "WeHub",
     summary: "Course publishing for creators",
     date: { value: "2025-03", label: "March 2025" },
-    description: "I built a Next.js learning platform where creators organize courses into modules and lessons in Sanity Studio. Learners can browse the public catalog, enroll in free or paid courses, watch video lessons, and track their progress from a personal dashboard.",
+    description: "I built WeHub so creators can publish a lesson without waiting for a developer. Learners can preview a course, enroll and resume from their last lesson.",
     caseStudy: [
       {
-        question: "Problem",
-        answer: "Creators needed to publish and update lessons without a code change or a new deployment. The app also needed to give learners access to just the courses they had enrolled in.",
+        question: "Public access",
+        answer: "I removed a sign-in redirect and streamed the catalog so visitors could browse sooner. I deferred the video player until the first click, trading a shorter initial load for a delay before playback.",
       },
       {
-        question: "Key decision",
-        answer: "I separated the public catalog from lesson delivery. The server checks the learner’s Clerk identity and enrollment before loading a lesson. A signed Stripe webhook records paid enrollments after checkout.",
+        question: "Enrollment",
+        answer: "The server checks Clerk identity and enrollment before opening the classroom. For paid courses, a signed Stripe webhook records the enrollment. The demo uses Stripe Sandbox.",
+      },
+      {
+        question: "Mobile result",
+        answer: `The public homepage improved from ${wehubBefore} to ${wehubAfter} in Lighthouse performance, comparing three-run medians for signed-out visitors.`,
       },
     ],
     technologies: ["Next.js", "TypeScript", "Sanity", "Clerk", "Stripe", "Tailwind CSS"],
-    github: "https://github.com/rashmiofficial45/LMS-Platform",
-    live: "https://wehub.rashmiranjanparija.in/",
+    github: "https://github.com/rashmiofficial45/WeHub",
+    live: "https://wehub.rashmiranjanparija.in/#course-preview",
     icon: GraduationCap,
-    caseStudyLink: { href: `${performanceStudiesPath}#wehub`, label: "Lighthouse case study" },
+    evidence: { href: `${performanceStudiesPath}#wehub`, label: "Lighthouse case study" },
   },
   {
     title: "FileStore",
-    summary: "Real-time file management for teams",
+    summary: "Shared files and 30-day recovery",
     date: { value: "2024-08", label: "August 2024" },
-    description: "I built a file manager for personal and team workspaces. Users can upload images, PDFs, and CSVs, find files with search and filters, save favorites, and restore files from Trash before scheduled cleanup.",
+    description: "I built FileStore so teams can share files and recover accidental deletions. Try moving a sample file to Trash and restoring it. Sign in to upload your own files.",
     caseStudy: [
       {
-        question: "Why build it?",
-        answer: "Teams need to see each other’s file changes as they happen, while personal files and files from other organizations belong in separate workspaces.",
+        question: "Live updates",
+        answer: "I rendered the first file list on the server, then subscribed to changes through Convex. If the server takes too long, the subscription loads the list. The backend checks workspace membership before serving files.",
       },
       {
-        question: "How does it stay in sync?",
-        answer: "I used the active Clerk workspace to scope the Convex file subscription. The backend checks workspace access, and connected views update when someone uploads, trashes, or restores a file.",
+        question: "Sync and access",
+        answer: "I tested three local browser sessions. An admin saw an upload and deletion without refreshing. When the admin restored the file, it reappeared for the owner. A user in another workspace could neither see nor download it.",
       },
       {
-        question: "How would I verify it?",
-        answer: "I’d open two signed-in sessions in the same test workspace, then upload, trash, and restore a file before cleanup runs. Both sessions should reflect each change, while a third session in a different workspace should see none of them.",
+        question: "Mobile result",
+        answer: `Median Largest Contentful Paint fell from ${(fileBefore / 1000).toFixed(2)} s to ${(fileAfter / 1000).toFixed(2)} s in three Lighthouse runs per version on an empty, signed-in dashboard.`,
       },
     ],
-    technologies: ["Next.js", "Convex", "Clerk", "shadcn/ui"],
+    technologies: ["Next.js", "TypeScript", "Convex", "Clerk", "shadcn/ui"],
     github: "https://github.com/rashmiofficial45/file-storage-app",
-    live: "https://files.rashmiranjanparija.in/",
+    live: "https://files.rashmiranjanparija.in/#workspace",
     icon: FolderSync,
-    caseStudyLink: { href: `${performanceStudiesPath}#filestore`, label: "Lighthouse case study" },
+    evidence: { href: `${performanceStudiesPath}#filestore`, label: "Lighthouse case study" },
   },
   {
     title: "InfraMind",
-    summary: "AI copilot for infrastructure incident investigation",
+    summary: "Ask questions across PDFs and check the sources",
     date: { value: "2026-12", label: "December 2026" },
-    description: "I built an IT support workspace that helps operators investigate incidents using runbooks and past resolutions. The copilot cites the exact passages behind its answers and flags gaps when it cannot find enough evidence.",
-    highlights: [
-      "Combined keyword and semantic search over runbooks and resolved incidents, applying access rules before ranking results.",
-      "Deployed InfraMind on an Oracle Cloud VPS and ran Qwen through Ollama with a bounded queue for chat and document indexing.",
-      "Replayed 50 synthetic incident questions on Oracle Cloud. Median completed-answer latency fell from 40.05 s to 22.53 s, and complete answers with the required sources rose from 38 of 42 to 42 of 42.",
+    description: "I built InfraMind to help people compare reports and check an answer against the original page. Sign in to organize PDFs by project, or try the guest demo with sample runbooks.",
+    caseStudy: [
+      {
+        question: "Source review",
+        answer: "I combined keyword and semantic search so readers can ask about one file or an entire collection. Each citation opens the matching passage and page. When the evidence is incomplete, the app can give a partial answer or decline.",
+      },
+      {
+        question: "Early benchmark",
+        answer: "I compared two early builds on 50 questions across 12 synthetic PDFs. Coverage of required facts and sources rose from 38/42 to 42/42. Both builds declined the eight unanswerable questions. One answer still included an unrelated table.",
+      },
+      {
+        question: "Response time",
+        answer: "I capped the prompt cache and shortened the prompt that selects evidence. In that Oracle Cloud test, median time per completed answer fell from 40.05 s to 22.53 s. The medians cover 39 and 42 answers respectively, excluding three initial errors and all declines.",
+      },
+      {
+        question: "New questions",
+        answer: "In a later test, 16 of 24 unfamiliar questions passed on the first attempt. Tables and cross-document comparisons still need checking against the original pages.",
+        source: {
+          href: "https://github.com/rashmiofficial45/InfraMind/blob/950b23269ff52294b1123de6dc89aa5268d76255/README.md#evidence-and-limits",
+          label: "Version 3.1 results",
+        },
+      },
     ],
     technologies: ["React", "TypeScript", "Express", "MongoDB", "Ollama", "Docker", "Oracle Cloud"],
     github: "https://github.com/rashmiofficial45/InfraMind",
+    live: "https://inframind.rashmiranjanparija.in/#explore",
     icon: BrainCircuit,
+    evidence: {
+      href: "https://github.com/rashmiofficial45/InfraMind/blob/950b23269ff52294b1123de6dc89aa5268d76255/docs/releases/v0.1.0/README.md#evaluation-and-release-notes",
+      label: "Benchmark and limits",
+    },
   },
   {
     title: "RayNote",
     summary: "Floating notes for macOS",
-    description: "I built a macOS notebook for capturing ideas without switching apps. A global shortcut opens a floating editor, and notes are saved locally and searchable from the app.",
-    highlights: [
-      "Built an always-on-top macOS panel with global shortcuts for quick capture.",
-      "Used Tiptap for rich-text editing with slash commands, checklists, and code blocks.",
-      "Stored notes in SQLite and used FTS5 for full-text search.",
+    description: "I built a floating notebook for macOS so I could capture an idea without switching apps. A global shortcut opens the editor. Notes and search stay on the Mac, even offline.",
+    caseStudy: [
+      {
+        question: "Search delay",
+        answer: "A single letter could trigger a search across every note. I used cached titles for single-letter searches and kept SQLite full-text search for longer queries.",
+      },
+      {
+        question: "Database result",
+        answer: `Across ${search.notes} notes, the query “${letter.query}” went from ${letter.before.toLocaleString("en-US")} ms to ${letter.after} ms. This measured database work only.`,
+      },
+      {
+        question: "Trade-off",
+        answer: `Short searches miss matches deep in a note. The word “${word.query}” also took longer, rising from ${word.before} ms to ${word.after} ms.`,
+      },
     ],
     technologies: ["Tauri", "Rust", "React", "TypeScript", "Tiptap", "SQLite"],
-    github: "https://github.com/rashmiofficial45/rayNote",
-    live: "https://raynote.rashmiranjanparija.in/",
-    liveLabel: "Project website",
-    caseStudyLink: { href: "/case-studies/raynote", label: "macOS performance case study" },
+    github: "https://github.com/rashmiofficial45/RayNote",
+    live: "https://raynote.rashmiranjanparija.in/#preview",
     icon: NotebookPen,
+    evidence: { href: "/case-studies/raynote", label: "macOS case study" },
   },
 ];

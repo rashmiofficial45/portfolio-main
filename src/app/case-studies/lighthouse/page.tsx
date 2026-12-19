@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowLeft, ArrowUpRight } from "lucide-react";
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/page-metadata";
 import PortfolioLayout from "@/components/PortfolioLayout";
 import PortfolioSection from "@/components/PortfolioSection";
 import {
@@ -12,10 +12,11 @@ import {
 } from "@/data/performance-studies";
 import styles from "./performance-study.module.css";
 
-export const metadata: Metadata = {
-  title: "Lighthouse case studies",
-  description: "How I improved loading on WeHub and FileStore, with before-and-after Lighthouse measurements.",
-};
+export const metadata = pageMetadata(
+  performanceStudiesPath,
+  "Lighthouse case studies",
+  "How I improved loading on WeHub and FileStore, with before-and-after Lighthouse measurements.",
+);
 
 type BenchmarkRow = readonly [page: string, device: string, before: number, after: number, beforeLcp: number, afterLcp: number];
 
@@ -44,6 +45,7 @@ function BenchmarkTable({ rows }: { rows: readonly BenchmarkRow[] }) {
 }
 
 export default function LighthouseCaseStudiesPage() {
+  const [, , wehubBefore, wehubAfter, wehubBeforeLcp, wehubAfterLcp] = wehubBenchmark[0];
   const [, , fileBefore, fileAfter, fileBeforeLcp, fileAfterLcp] = fileStoreBenchmark[0];
 
   return (
@@ -58,17 +60,17 @@ export default function LighthouseCaseStudiesPage() {
         </nav>
       </header>
 
-      <PortfolioSection id="wehub" title="WeHub" headingAction={<a href="https://wehub.rashmiranjanparija.in/">Visit WeHub <ArrowUpRight size={14} aria-hidden="true" /></a>}>
+      <PortfolioSection id="wehub" title="WeHub" headingAction={<a target="_blank" rel="noopener" href="https://wehub.rashmiranjanparija.in/">Visit WeHub <ArrowUpRight size={14} aria-hidden="true" /></a>}>
         <div className={styles.study}>
-          <p className={styles.lede}>The mobile homepage went from <strong>76 to 100</strong> in Lighthouse. Its largest visible element painted in <strong>1.48 seconds instead of 3.32</strong>, about 56% sooner.</p>
+          <p className={styles.lede}>On the public mobile homepage, median Lighthouse performance rose from <strong>{wehubBefore} to {wehubAfter}</strong>. Largest Contentful Paint fell from <strong>{seconds(wehubBeforeLcp)} to {seconds(wehubAfterLcp)}</strong>.</p>
 
           <div className={styles.evidence}>
-            {[
-              ["Before", "76", "wehub-before.webp"],
-              ["After", "100", "wehub-after.webp"],
-            ].map(([stage, score, image]) => (
+            {([
+              ["Before", wehubBefore, "wehub-before.webp"],
+              ["After", wehubAfter, "wehub-after.webp"],
+            ] as const).map(([stage, score, image]) => (
               <figure key={stage}>
-                <a href={`/case-studies/lighthouse/${image}`} aria-label={`Open ${stage.toLowerCase()} Lighthouse screenshot at full size`}>
+                <a target="_blank" rel="noopener" href={`/case-studies/lighthouse/${image}`} aria-label={`Open ${stage.toLowerCase()} Lighthouse screenshot at full size`}>
                   <Image src={`/case-studies/lighthouse/${image}`} alt={`Lighthouse report with Performance ${score} and Accessibility, Best Practices, and SEO all at 100`} width={1008} height={188} sizes="(max-width: 570px) 90vw, 350px" />
                 </a>
                 <figcaption><strong>{stage}</strong> · Mobile homepage, median-score run</figcaption>
@@ -84,7 +86,7 @@ export default function LighthouseCaseStudiesPage() {
             <ol>
               <li><strong>Fixed the signed-out path.</strong> I moved WeHub to its production Clerk instance and routed explicit sign-in through the branded account portal. The development-host redirect disappeared from the repeat audits.</li>
               <li><strong>Streamed the public page in sections.</strong> I let the homepage and navigation render while the sample lesson and catalog loaded. I kept their anchors stable so links still land at the right section as content appears.</li>
-              <li><strong>Deferred lesson media.</strong> I rendered the lesson notes on the server, loaded the video player on Play, and lazy-loaded Loom embeds. I measured the public pages below. Lesson playback would need its own paired Lighthouse run to quantify that change.</li>
+              <li><strong>Deferred lesson media.</strong> I rendered the lesson notes on the server, loaded the video player on Play, and lazy-loaded Loom embeds. This shifts player setup to the first click. The public-page audits below did not measure playback delay.</li>
             </ol>
           </div>
           <BenchmarkTable rows={wehubBenchmark} />
@@ -103,9 +105,9 @@ export default function LighthouseCaseStudiesPage() {
         </div>
       </PortfolioSection>
 
-      <PortfolioSection id="filestore" title="FileStore" headingAction={<a href="https://files.rashmiranjanparija.in/">Visit FileStore <ArrowUpRight size={14} aria-hidden="true" /></a>}>
+      <PortfolioSection id="filestore" title="FileStore" headingAction={<a target="_blank" rel="noopener" href="https://files.rashmiranjanparija.in/">Visit FileStore <ArrowUpRight size={14} aria-hidden="true" /></a>}>
         <div className={styles.study}>
-          <p className={styles.lede}>The signed-in mobile dashboard went from <strong>88 to 100</strong> in Lighthouse. Its largest visible element painted in <strong>0.84 seconds instead of 3.98</strong>, about 79% sooner.</p>
+          <p className={styles.lede}>On an empty, signed-in mobile dashboard, median Lighthouse performance rose from <strong>{fileBefore} to {fileAfter}</strong>. Largest Contentful Paint fell from <strong>{seconds(fileBeforeLcp)} to {seconds(fileAfterLcp)}</strong>.</p>
 
           <div className={styles.evidence} aria-label="Mobile dashboard benchmark summaries">
             {[
@@ -134,16 +136,19 @@ export default function LighthouseCaseStudiesPage() {
               <li><strong>Retested sign-in and search.</strong> Deferring Clerk’s UI preload broke the sign-in dialog, so I restored it. I also checked the expanded search with axe and made the close button’s accessible name match its visible label.</li>
             </ol>
           </div>
+          <p><strong>Live updates and access.</strong> I opened three independent browser sessions against a local Convex backend. An admin saw the owner upload a CSV and move it to Trash without refreshing. When the admin restored it, the file reappeared in the owner’s open tab. Both could download the original bytes again. A user in another workspace never saw the file and received a 404 on direct requests.</p>
+          <p className={styles.note}>This test used a local sign-in service and disposable accounts. It exercised the dashboard, subscriptions and storage. Hosted Clerk sign-in and membership webhooks were outside the test.</p>
+          <a className={styles.source} target="_blank" rel="noopener" href="https://github.com/rashmiofficial45/file-storage-app/blob/4a31bc093fa26acf79f7c2d27a29a3dbf8cb224f/tests/convex/files.test.ts">Related Convex unit tests <ArrowUpRight size={14} aria-hidden="true" /></a>
           <BenchmarkTable rows={fileStoreBenchmark} />
           <p className={styles.note}>Three cold-cache runs per page and device with Lighthouse 13.7. The dashboard used a signed-in test account with an empty workspace. A later mobile rerun scored 99 with an LCP of 0.85 seconds.</p>
-          <a className={styles.source} href="https://github.com/rashmiofficial45/file-storage-app/commit/bd3b2af2db028e73a2ab31cd00621eab70f465e5">View the FileStore performance change <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} target="_blank" rel="noopener" href="https://github.com/rashmiofficial45/file-storage-app/commit/bd3b2af2db028e73a2ab31cd00621eab70f465e5">View the FileStore performance change <ArrowUpRight size={14} aria-hidden="true" /></a>
         </div>
       </PortfolioSection>
 
       <PortfolioSection id="measurement" title="How I measured">
         <div className={styles.study}>
           <p>Largest Contentful Paint (LCP) measures when the largest visible text or image finishes rendering. I compared medians for the same page, device profile, and sign-in state. These are Lighthouse lab measurements. Real-user performance varies with devices, networks, and workspace data.</p>
-          <a className={styles.source} href="https://web.dev/articles/lcp">Read how LCP is measured <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} target="_blank" rel="noopener" href="https://web.dev/articles/lcp">Read how LCP is measured <ArrowUpRight size={14} aria-hidden="true" /></a>
         </div>
       </PortfolioSection>
     </PortfolioLayout>

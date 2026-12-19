@@ -34,7 +34,7 @@ async function githubFetch(url: URL | string, accept: string) {
   return response;
 }
 
-const getCalendar = unstable_cache(async () => {
+async function fetchCalendar() {
   const response = await githubFetch(`https://github.com/users/${username}/contributions`, "text/html");
   const html = await response.text();
   const counts = new Map<string, number>();
@@ -59,7 +59,15 @@ const getCalendar = unstable_cache(async () => {
     throw new Error("GitHub returned an incomplete contribution calendar");
   }
   return days;
-}, ["github-contribution-calendar", username], { revalidate: calendarRefreshSeconds });
+}
+
+function getCalendar() {
+  // A new UTC day must not serve the previous day's stale entry on its first visit.
+  const today = new Date().toISOString().slice(0, 10);
+  return unstable_cache(fetchCalendar, ["github-contribution-calendar", username, today], {
+    revalidate: calendarRefreshSeconds,
+  })();
+}
 
 async function searchCommits(start: string, end: string, page: number) {
   const url = new URL("https://api.github.com/search/commits");

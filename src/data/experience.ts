@@ -31,27 +31,27 @@ export const experience: readonly ExperienceEntry[] = [
         id: "associate-software-engineer",
         title: "Associate Software Engineer",
         startDate: "2023-07",
-        overview: "Built patient, clinician, and administrator workflows in a healthcare app with single sign-on and role-based access.",
+        overview: "I build healthcare workflows for patients, clinicians and administrators in React and TypeScript.",
         achievements: [
           {
+            area: "Sign-in and access",
+            detail: "I integrated single sign-on and used role-based access control to show patients, clinicians and administrators the actions available to them.",
+          },
+          {
+            area: "Live dashboards",
+            detail: "I connected three dashboards to REST APIs and WebSockets so updates appear without a refresh. I used React Query to cache responses and display edits while the server confirmed them.",
+          },
+          {
+            area: "Shared components",
+            detail: "I built reusable TypeScript controls with Tailwind CSS to keep the interface consistent across healthcare workflows.",
+          },
+          {
             area: "API performance",
-            detail: "Improved response times for the healthcare app’s APIs by adding Redis caching for repeat reads and MongoDB indexes for database lookups.",
+            detail: "I cached repeated API responses in Redis and indexed the MongoDB fields used in frequent queries.",
           },
           {
-            area: "Real-time dashboards",
-            detail: "Integrated WebSocket updates and REST APIs across three dashboards, reducing manual operations by 40%.",
-          },
-          {
-            area: "Frontend performance",
-            detail: "Used React Query caching and optimistic updates to cut redundant API calls by 45% and improve time to interactive by 35%.",
-          },
-          {
-            area: "Accessible interfaces",
-            detail: "Built 20+ reusable, accessible components in TypeScript and Tailwind CSS.",
-          },
-          {
-            area: "Release automation",
-            detail: "Maintained 80%+ frontend unit and integration test coverage and gated deployments on Jest and Vitest checks, helping shorten release cycles by 40%.",
+            area: "Release checks",
+            detail: "I wrote unit and integration tests with Jest and Vitest and configured the CI/CD pipeline to block deployment if tests fail.",
           },
         ],
         technologies: ["React", "TypeScript", "React Query", "Tailwind CSS", "Redis", "MongoDB", "WebSockets", "Jest", "Vitest", "CI/CD"],

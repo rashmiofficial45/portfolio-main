@@ -1,15 +1,16 @@
 import { ArrowDown, ArrowLeft } from "lucide-react";
-import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/page-metadata";
 import PortfolioLayout from "@/components/PortfolioLayout";
 import PortfolioSection from "@/components/PortfolioSection";
 import ResourceList from "@/components/ResourceList";
 import { resourceGroups, resourcesPath } from "@/data/resources";
 
-export const metadata: Metadata = {
-  title: "Resources",
-  description: "Engineering guides for React, Next.js, and MongoDB, plus foundational and recent AI research.",
-};
+export const metadata = pageMetadata(
+  resourcesPath,
+  "Resources",
+  "Engineering guides for React, Next.js, and MongoDB, plus foundational and recent AI research.",
+);
 
 export default function ResourcesPage() {
   return (

@@ -100,7 +100,9 @@ export default function ActivityDatePicker({
   const dialogId = useId();
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
-  const [cursor, setCursor] = useState(selectedIndex);
+  const [cursorDate, setCursorDate] = useState(days[selectedIndex].date);
+  const cursorIndex = days.findIndex(day => day.date === cursorDate);
+  const cursor = cursorIndex < 0 ? selectedIndex : cursorIndex;
   const [direction, setDirection] = useState(0);
   const lastIndex = days.length - 1;
   const selected = days[selectedIndex];
@@ -168,7 +170,7 @@ export default function ActivityDatePicker({
     ignorePointerClick.current = false;
     swipe.current = null;
     flushSync(() => {
-      setCursor(selectedIndex);
+      setCursorDate(selected.date);
       setDirection(0);
       setOpen(true);
     });
@@ -189,7 +191,7 @@ export default function ActivityDatePicker({
     const next = Math.max(0, Math.min(index, lastIndex));
     flushSync(() => {
       if (next < first || next >= end) setDirection(Math.sign(next - cursor));
-      setCursor(next);
+      setCursorDate(days[next].date);
     });
     focusDay(next);
   }
@@ -330,7 +332,7 @@ export default function ActivityDatePicker({
               <LazyMotion features={domAnimation} strict>
                 <AnimatePresence initial={false} custom={direction}>
                   <CalendarMonth
-                    key={monthIndex}
+                    key={days[first].date.slice(0, 7)}
                     days={days.slice(first, end)}
                     first={first}
                     leadingDays={leadingDays}

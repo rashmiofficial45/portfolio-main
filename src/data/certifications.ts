@@ -17,12 +17,14 @@ const cloudCertifications: Certification[] = [
   },
   {
     title: "Associate Cloud Engineer Certification",
+    issuedOn: "2026-01-06",
     issuer: "Google Cloud",
     href: "https://www.credly.com/badges/6c4b4941-14c7-452b-b150-4b951ed73813/public_url",
     artwork: "google-associate-cloud-engineer",
   },
   {
-    title: "Certified Partner Specialist Gemini Enterprise Agent Development",
+    title: "Certified Partner Specialist Gemini Agent Development",
+    issuedOn: "2026-09-24",
     issuer: "Google Cloud",
     href: "https://www.credly.com/badges/7a9c7f31-8517-47cf-bb22-4debc794b49c/public_url",
     artwork: "google-gemini-agent-development",
@@ -97,6 +99,7 @@ const developmentCertifications: Certification[] = [
   },
   {
     title: "Introduction to Front-End Development",
+    issuedOn: "2022-12-16",
     issuer: "Meta via Coursera",
     href: "https://www.coursera.org/account/accomplishments/verify/AK579SJFNUH9",
     artwork: "meta",
@@ -104,6 +107,7 @@ const developmentCertifications: Certification[] = [
   },
   {
     title: "Programming with JavaScript",
+    issuedOn: "2023-03-14",
     issuer: "Meta via Coursera",
     href: "https://www.coursera.org/account/accomplishments/verify/HLPQSDZ368JB",
     artwork: "meta",

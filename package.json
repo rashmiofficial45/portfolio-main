@@ -6,6 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
+    "test": "node --test tests/portfolio.test.cjs",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "check": "pnpm lint && pnpm typecheck"
@@ -33,8 +34,10 @@
     "@types/node": "22.19.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "axe-core": "4.14.1",
     "eslint": "^9.39.5",
     "eslint-config-next": "15.5.29",
+    "playwright": "1.62.1",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.3.4",
     "typescript": "^5"

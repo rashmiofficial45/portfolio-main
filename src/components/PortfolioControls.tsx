@@ -40,16 +40,16 @@ export default function PortfolioControls({ sectionLinks }: { sectionLinks: Sect
 
     const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
     const layer = fadeLayer.current;
-    if (!layer || typeof layer.animate !== "function") {
+    if (reduceMotion || !layer || typeof layer.animate !== "function") {
       setTheme(nextTheme);
       return;
     }
 
     fading.current = true;
     try {
-      await animate(layer, { opacity: 1 }, { duration: reduceMotion ? 0.08 : 0.42, ease: "easeInOut" });
+      await animate(layer, { opacity: 1 }, { duration: 0.42, ease: "easeInOut" });
       flushSync(() => setTheme(nextTheme));
-      await animate(layer, { opacity: 0 }, { duration: reduceMotion ? 0.12 : 0.68, ease: "easeInOut" });
+      await animate(layer, { opacity: 0 }, { duration: 0.68, ease: "easeInOut" });
     } catch {
       setTheme(nextTheme);
     } finally {

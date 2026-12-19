@@ -1,22 +1,23 @@
 import { ArrowLeft, ArrowUpRight, Download } from "lucide-react";
-import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/page-metadata";
 import PortfolioLayout from "@/components/PortfolioLayout";
 import PortfolioSection from "@/components/PortfolioSection";
 import evidence from "../../../../public/case-studies/raynote/benchmark-evidence.json";
 import styles from "../lighthouse/performance-study.module.css";
 
 const pagePath = "/case-studies/raynote";
-const repository = "https://github.com/rashmiofficial45/rayNote";
+const repository = "https://github.com/rashmiofficial45/RayNote";
 const archive = `${repository}/blob/${evidence.archiveCommit}`;
 const cacheChange = "36a5b88c5c3138e491f11afbdb9f800dd648ca11";
 const startupChange = "fd38197d193d7cde2d6f03666e0d9b6015267f4a";
 const { search, cache, nativeAudit } = evidence;
 
-export const metadata: Metadata = {
-  title: "RayNote macOS performance case study",
-  description: "How I reduced first-keystroke search latency and bounded RayNote’s editor cache, with benchmark evidence from macOS.",
-};
+export const metadata = pageMetadata(
+  pagePath,
+  "RayNote macOS performance case study",
+  "How I reduced first-keystroke search latency and bounded RayNote’s editor cache, with benchmark evidence from macOS.",
+);
 
 function medianOfFive(samples: number[]) {
   return [...samples].sort((first, second) => first - second)[2];
@@ -38,6 +39,10 @@ export default function RayNoteCaseStudyPage() {
         <Link className={styles.back} href="/#projects"><ArrowLeft size={15} aria-hidden="true" /> Projects</Link>
         <h1>Optimizing RayNote for macOS</h1>
         <p>RayNote is a floating notebook I built so I could capture an idea without leaving the app I was in. I focused on search, note switching, and opening the panel.</p>
+        <nav className={styles.index} aria-label="RayNote links">
+          <a href="https://raynote.rashmiranjanparija.in/#preview" target="_blank" rel="noopener">Web demo <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a href={repository} target="_blank" rel="noopener">Source code <ArrowUpRight size={14} aria-hidden="true" /></a>
+        </nav>
       </header>
 
       <PortfolioSection id="search" title="Keep the first keystroke responsive">
@@ -47,7 +52,7 @@ export default function RayNoteCaseStudyPage() {
             <h3>What I found</h3>
             <p>Every search token became a prefix query. A single letter matched common words throughout the library, and SQLite generated body snippets before the app could rank the matches. That work held the database connection while the user was still typing.</p>
             <h3>The trade-off</h3>
-            <p>I routed queries shorter than three characters through cached note titles and previews. Longer queries kept full-text matching through FTS5, with body text loaded when a ranked result needed a snippet. Short queries cover less of the document, and the full-word query below became slightly slower.</p>
+            <p>In the build I benchmarked, I routed queries shorter than three characters through cached note titles and previews. Longer queries kept full-text matching through FTS5, with body text loaded when a ranked result needed a snippet. Short queries cover less of the document, and the full-word query “performance” slowed from 0.32 ms to 3.017 ms.</p>
           </div>
           <table className={styles.table}>
             <caption>Archived SQLite search benchmark, in milliseconds</caption>

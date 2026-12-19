@@ -2,18 +2,12 @@ export default function AboutSection() {
   return (
     <div className="about-copy">
       <p>
-        I’m a full-stack developer with over three years of experience building web applications.
-        I work across the stack, from building accessible interfaces to developing APIs and writing
-        automated tests.
+        I build web applications from the interface to the API. At Accenture, I use React and
+        TypeScript to build live dashboards for healthcare teams.
       </p>
       <p>
-        I’m an Associate Software Engineer at Accenture, where I build React and TypeScript
-        healthcare workflows for patients, clinicians, and administrators. My work includes
-        real-time dashboards, reusable components, and improving API response times.
-      </p>
-      <p>
-        Outside work, I’ve built a course platform that lets creators publish lessons without
-        writing code and a shared workspace that keeps files in sync in real time.
+        Outside work, I built two Next.js apps. WeHub lets creators publish courses, and
+        FileStore helps teams share files and recover accidental deletions.
       </p>
     </div>
   );

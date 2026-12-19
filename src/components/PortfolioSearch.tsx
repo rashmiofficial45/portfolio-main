@@ -52,6 +52,7 @@ type PortfolioSearchProps = {
 
 export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutEnabled, onToggleShortcut }: PortfolioSearchProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const searchText = normalizeSearch(query).replace(/\s+/g, " ");
@@ -75,19 +76,28 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
     .map(({ command }) => command) : [];
   const results = searchText ? (matches.length ? [{ title: "Search results", commands: matches }] : []) : groups;
 
+  const closeSearch = useCallback(() => {
+    const panel = dialog.current;
+    if (!panel?.open) return;
+    panel.close();
+    // A shortcut can open the dialog from a section with no focusable opener.
+    if (panel.contains(document.activeElement)) trigger.current?.focus({ preventScroll: true });
+    setQuery("");
+  }, []);
+
   const toggleSearch = useCallback(() => {
     const panel = dialog.current;
     if (!panel) return;
 
     if (panel.open) {
-      panel.close();
+      closeSearch();
       return;
     }
 
     panel.showModal();
     panel.querySelector(".search-results")?.scrollTo(0, 0);
     input.current?.focus();
-  }, []);
+  }, [closeSearch]);
 
   useEffect(() => {
     function handleShortcut(event: globalThis.KeyboardEvent) {
@@ -107,7 +117,7 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
 
     if (event.key === "Escape") {
       event.preventDefault();
-      event.currentTarget.close();
+      closeSearch();
       return;
     }
 
@@ -125,26 +135,28 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
   return (
     <>
       <button
+        ref={trigger}
         className="search-trigger"
         type="button"
         aria-haspopup="dialog"
-        aria-label="Search portfolio"
         aria-keyshortcuts="Meta+K Control+K"
         onClick={toggleSearch}
       >
         <Search size={16} aria-hidden="true" />
-        <span>Search</span>
-        <kbd>⌘ K</kbd>
+        <span>Search<span className="sr-only"> portfolio</span></span>
+        <kbd aria-hidden="true">⌘ K</kbd>
       </button>
 
       <dialog
         ref={dialog}
         className="search-dialog"
         aria-label="Search portfolio"
-        onClose={() => setQuery("")}
+        onClose={event => {
+          if (!event.currentTarget.open) setQuery("");
+        }}
         onKeyDown={handleNavigation}
         onClick={(event) => {
-          if (event.target === event.currentTarget) event.currentTarget.close();
+          if (event.target === event.currentTarget) closeSearch();
         }}
       >
         <form
@@ -168,7 +180,7 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
               }}
             />
           </div>
-          <button type="button" className="search-close" aria-label="Close search" onClick={() => dialog.current?.close()}>
+          <button type="button" className="search-close" aria-label="Close search" onClick={closeSearch}>
             <X size={17} aria-hidden="true" />
           </button>
         </form>
@@ -202,7 +214,7 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
                           type="button"
                           aria-pressed={command.pressed}
                           onClick={() => {
-                            if (command.pressed === undefined) dialog.current?.close();
+                            if (command.pressed === undefined) closeSearch();
                             command.run();
                           }}
                         >

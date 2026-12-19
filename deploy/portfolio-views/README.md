@@ -1,8 +1,14 @@
 # Portfolio view counter
 
-The homepage records at most one view per browser profile with `POST /api/views`. The browser keeps a random ID in local storage and the counter stores its hash in SQLite. New browser profiles and profiles with cleared storage count as new visits. No IP address or user agent is stored by the counter.
+A refresh should show the latest total without adding another view. The [Next.js route](../../src/app/api/views/route.ts) and the [SQLite service](server.py) count distinct browser profiles. A person who uses two browsers or clears site storage can count twice.
 
-The footer displays the total returned by the first successful visit registration. Subsequent visits use `GET /api/views` to read the total without adding a view, with a short browser and CDN cache. The distinct-browser count starts at zero in a new table. The previous aggregate is kept in its original table.
+## How requests work
+
+1. On a first visit, the browser creates a random ID in local storage and sends it to `POST /api/views`. The counter stores a hash of the ID in SQLite.
+2. After successful registration, the footer can read the total with `GET /api/views`. Browser and CDN caching can briefly delay new totals.
+3. The counter stores neither IP addresses nor user agents. A new table starts at zero. The earlier aggregate stays in its original table.
+
+## Storage and deployment
 
 Local development stores the database in `.portfolio-data/views.sqlite`. In production, Vercel forwards requests to the VPS counter service.
 

@@ -1,0 +1,104 @@
+[
+  {
+    "profile": "mobile",
+    "version": "13.7.0",
+    "url": "http://127.0.0.1:3427/",
+    "time": "2026-12-19T05:37:55.605Z",
+    "formFactor": "mobile",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "LCP_ms": 903.881,
+    "TBT_ms": 15.5,
+    "CLS": 0,
+    "SpeedIndex_ms": 903.881
+  },
+  {
+    "profile": "mobile",
+    "version": "13.7.0",
+    "url": "http://127.0.0.1:3427/",
+    "time": "2026-12-19T05:38:15.915Z",
+    "formFactor": "mobile",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "LCP_ms": 904.078,
+    "TBT_ms": 0,
+    "CLS": 0,
+    "SpeedIndex_ms": 904.078
+  },
+  {
+    "profile": "mobile",
+    "version": "13.7.0",
+    "url": "http://127.0.0.1:3427/",
+    "time": "2026-12-19T05:38:36.135Z",
+    "formFactor": "mobile",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "LCP_ms": 905.746,
+    "TBT_ms": 19.5,
+    "CLS": 0,
+    "SpeedIndex_ms": 905.746
+  },
+  {
+    "profile": "desktop",
+    "version": "13.7.0",
+    "url": "http://127.0.0.1:3427/",
+    "time": "2026-12-19T05:38:05.734Z",
+    "formFactor": "desktop",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "LCP_ms": 244.988,
+    "TBT_ms": 0,
+    "CLS": 0,
+    "SpeedIndex_ms": 244.988
+  },
+  {
+    "profile": "desktop",
+    "version": "13.7.0",
+    "url": "http://127.0.0.1:3427/",
+    "time": "2026-12-19T05:38:25.993Z",
+    "formFactor": "desktop",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "LCP_ms": 244.503,
+    "TBT_ms": 0,
+    "CLS": 0,
+    "SpeedIndex_ms": 244.503
+  },
+  {
+    "profile": "desktop",
+    "version": "13.7.0",
+    "url": "http://127.0.0.1:3427/",
+    "time": "2026-12-19T05:38:46.294Z",
+    "formFactor": "desktop",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "LCP_ms": 244.628,
+    "TBT_ms": 0,
+    "CLS": 0,
+    "SpeedIndex_ms": 244.628
+  }
+]

@@ -14,6 +14,7 @@ import { certificationGroups } from "@/data/certifications";
 import { githubProfileUrl } from "@/data/profile";
 import { projects } from "@/data/projects";
 import { resourcesPath } from "@/data/resources";
+import { skillGroups } from "@/data/skills";
 import { getSavedGitHubActivity } from "@/lib/github-activity";
 
 const certificationCount = certificationGroups.reduce(
@@ -44,7 +45,7 @@ export const sections: SectionEntry[] = [
     title: "Projects",
     content: <ProjectsSection />,
     icon: FolderOpen,
-    keywords: "selected work apps portfolio",
+    keywords: `work apps portfolio case studies document comparison guest demo file storage lms macos notes ${projects.map(project => project.title).join(" ")}`,
     showInNav: true,
     headingSuffix: <> <span className="section-count" aria-hidden="true">({projects.length})</span></>,
     note: { text: "What I built", side: "right" },
@@ -54,7 +55,7 @@ export const sections: SectionEntry[] = [
     title: "Experience",
     content: <ExperienceSection />,
     icon: BriefcaseBusiness,
-    keywords: "employment jobs accenture",
+    keywords: "employment jobs accenture healthcare dashboards software engineer",
     showInNav: true,
     note: { text: "At work", side: "left" },
   },
@@ -63,7 +64,7 @@ export const sections: SectionEntry[] = [
     title: "Tech stack",
     content: <SkillsSection />,
     icon: Code2,
-    keywords: "skills technologies frameworks languages frontend backend infrastructure react typescript next.js testing",
+    keywords: `skills technologies frameworks languages frontend backend infrastructure nextjs testing ${skillGroups.flatMap(group => group.skills.map(skill => skill.label)).join(" ")}`,
     note: { text: "Tools I use", side: "right" },
   },
   {
@@ -72,7 +73,7 @@ export const sections: SectionEntry[] = [
     content: <CertificationsSection />,
     icon: BadgeCheck,
     headingSuffix: <> <span className="section-count" aria-hidden="true">({certificationCount})</span></>,
-    keywords: "certificates credentials anthropic claude aws google cloud gcp 100xdevs meta coursera",
+    keywords: "certificates credentials anthropic claude aws google cloud gcp udacity 100xdevs meta coursera",
     note: { text: "Verify badges", side: "left" },
   },
   {

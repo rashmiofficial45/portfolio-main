@@ -38,7 +38,6 @@ export default function GitHubActivity({ initialDays }: { initialDays: ActivityD
 
   const days = liveDays ?? initialDays;
   return <GitHubActivityCalendar
-    key={`${days[0].date}:${days.at(-1)?.date}`}
     days={days}
     savedCalendar={liveDays === null}
   />;
@@ -48,9 +47,13 @@ function GitHubActivityCalendar({ days, savedCalendar }: { days: ActivityDay[]; 
   const figure = useRef<HTMLElement>(null);
   const calendar = useRef<HTMLDivElement>(null);
   const lastDayIndex = days.length - 1;
-  const [focusedDay, setFocusedDay] = useState(lastDayIndex);
-  const [active, setActive] = useState<{ day: number; x: number; y: number } | null>(null);
+  // The rolling calendar can gain or lose a week when live data replaces the snapshot.
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const selectedIndex = days.findIndex(day => day.date === selectedDate);
+  const focusedDay = selectedIndex < 0 ? lastDayIndex : selectedIndex;
+  const [active, setActive] = useState<{ day: number; date: string; x: number; y: number } | null>(null);
   const selectedDay = days[focusedDay];
+  const tooltipDay = active && days[active.day]?.date === active.date ? days[active.day] : null;
   const total = days.reduce((sum, day) => sum + day.contributions, 0);
   const weekCount = Math.ceil(days.length / 7);
   const monthLabels = days.flatMap((day, index) => {
@@ -70,7 +73,7 @@ function GitHubActivityCalendar({ days, savedCalendar }: { days: ActivityDay[]; 
 
     const target = cell.getBoundingClientRect();
     const x = target.left + target.width / 2 - box.left;
-    setActive(x < 0 || x > box.width ? null : { day, x, y: target.top - box.top });
+    setActive(x < 0 || x > box.width ? null : { day, date: days[day].date, x, y: target.top - box.top });
   }
 
   function revealDay(index: number) {
@@ -87,7 +90,7 @@ function GitHubActivityCalendar({ days, savedCalendar }: { days: ActivityDay[]; 
   }
 
   function chooseDate(index: number) {
-    setFocusedDay(index);
+    setSelectedDate(days[index].date);
     setActive(null);
     revealDay(index);
   }
@@ -125,7 +128,7 @@ function GitHubActivityCalendar({ days, savedCalendar }: { days: ActivityDay[]; 
         style={{ gridTemplateColumns: `repeat(${weekCount}, minmax(var(--calendar-cell-min, 0px), 1fr))` }}
         onKeyDown={navigateCalendar}
         onScroll={(event) => {
-          if (!active) return;
+          if (!active || !tooltipDay) return;
           const cell = event.currentTarget.querySelector<HTMLElement>(`[data-day="${active.day}"]`);
           if (cell) showDay(active.day, cell);
         }}
@@ -162,25 +165,25 @@ function GitHubActivityCalendar({ days, savedCalendar }: { days: ActivityDay[]; 
               if (event.pointerType !== "touch") showDay(index, event.currentTarget);
             }}
             onFocus={(event) => {
-              setFocusedDay(index);
+              setSelectedDate(days[index].date);
               showDay(index, event.currentTarget);
             }}
             onClick={(event) => {
-              setFocusedDay(index);
+              setSelectedDate(days[index].date);
               showDay(index, event.currentTarget);
             }}
           />
         ))}
       </div>
-      {active && (
+      {active && tooltipDay && (
         <div
           className="activity-tooltip"
           aria-hidden="true"
           style={{ left: "clamp(90px, " + active.x + "px, calc(100% - 90px))", top: active.y }}
         >
-          <span>{date.format(new Date(days[active.day].date))}</span>
-          <strong>{commitLabel(days[active.day].commits)}</strong>
-          <span>{contributionLabel(days[active.day].contributions)}</span>
+          <span>{date.format(new Date(tooltipDay.date))}</span>
+          <strong>{commitLabel(tooltipDay.commits)}</strong>
+          <span>{contributionLabel(tooltipDay.contributions)}</span>
         </div>
       )}
       <figcaption className="activity-caption">
