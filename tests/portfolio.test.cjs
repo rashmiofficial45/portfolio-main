@@ -1,13 +1,14 @@
 const assert = require("node:assert/strict");
 const { after, before, test } = require("node:test");
-const { chromium } = require("playwright");
+const { chromium, firefox, webkit } = require("playwright");
 
+const engine = { chromium, firefox, webkit }[process.env.PLAYWRIGHT_BROWSER || "chromium"];
 const baseURL = `http://127.0.0.1:${process.env.PORT || 3000}`;
 const widths = [320, 375, 390, 430, 768, 1024, 1440];
 let browser;
 
 before(async () => {
-  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL });
+  browser = await engine.launch({ channel: engine === chromium ? process.env.PLAYWRIGHT_CHANNEL : undefined });
 });
 after(() => browser?.close());
 
@@ -59,7 +60,8 @@ for (const path of ["/", "/resources", "/case-studies/lighthouse", "/case-studie
 
 test("search, navigation, theme and keyboard shortcuts", async t => {
   const page = await open(t);
-  await page.keyboard.press("Tab");
+  // Default macOS WebKit settings use Option+Tab to include links.
+  await page.keyboard.press(engine === webkit && process.platform === "darwin" ? "Alt+Tab" : "Tab");
   assert.equal(await page.locator(":focus").innerText(), "Skip to content");
   await page.keyboard.press("Enter");
   await page.waitForURL("**/#main-content");
