@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { featuredResources, resourcesPath, type Resource } from "@/data/resources";
 
@@ -13,13 +13,13 @@ export default function ResourceList({
     <ul className={preview ? "resource-list resource-preview" : "resource-list"}>
       {items.map(({ title, source, description, href }) => (
         <li key={href}>
-          <a className="resource-link" href={href} target="_blank" rel="noopener noreferrer">
+          <a className="resource-link" href={href} rel="noreferrer">
             <div>
               <h3>{title}</h3>
               <p className="resource-source">{source}</p>
               {!preview && <p className="resource-description">{description}</p>}
             </div>
-            <ArrowUpRight size={preview ? 16 : 17} aria-hidden="true" />
+            <ArrowRight size={preview ? 16 : 17} aria-hidden="true" />
           </a>
         </li>
       ))}

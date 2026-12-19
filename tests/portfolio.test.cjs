@@ -117,12 +117,56 @@ test("projects reset on reload and only show the web demo when collapsed", async
     for (const link of await links.all()) {
       const url = new URL(await link.getAttribute("href"), baseURL);
       assert.ok(url.origin === baseURL || url.protocol === "https:");
-      assert.equal(await link.getAttribute("target"), "_blank");
-      assert.match(await link.getAttribute("rel"), /\bnoopener\b/);
+      if (await link.evaluate(a => a.matches(".project-case-study a, .project-links a:not(:first-child)"))) {
+        assert.equal(await link.getAttribute("target"), null);
+      } else {
+        assert.equal(await link.getAttribute("target"), "_blank");
+        assert.match(await link.getAttribute("rel"), /\bnoopener\b/);
+      }
     }
   }
   await page.reload();
   assert.equal(await page.locator(".project[open]").count(), 0);
+});
+
+test("case studies open in the current tab at the correct project", async t => {
+  const page = await open(t);
+  for (const [title, path] of [
+    ["WeHub", "/case-studies/lighthouse#wehub"],
+    ["FileStore", "/case-studies/lighthouse#filestore"],
+    ["RayNote", "/case-studies/raynote"],
+  ]) {
+    const project = page.locator(".project-entry").filter({ has: page.getByText(title, { exact: true }) });
+    await project.locator("summary").click();
+    await project.locator('.project-links a[href^="/case-studies/"]').click();
+    await page.waitForURL(baseURL + path);
+    await page.locator("main h1").waitFor();
+    assert.equal(await page.locator('main section a[target="_blank"]:not(.section-heading a)').count(), 0);
+    assert.equal(page.context().pages().length, 1);
+    await page.goBack();
+    await page.waitForURL(baseURL + "/");
+  }
+});
+
+test("Browse resources and reading links stay in the current tab", async t => {
+  const page = await open(t);
+  const cards = page.locator(".resource-link");
+  assert.ok(await cards.count() > 0);
+  assert.equal(await page.locator(".resource-link[target]").count(), 0);
+  await page.locator(".resources-browse").click();
+  await page.waitForURL(baseURL + "/resources");
+  assert.equal(await page.locator(".resource-link[target]").count(), 0);
+  const article = await cards.first().getAttribute("href");
+  // Exercise real browser navigation without relying on a third-party site.
+  await page.route(article, route => route.fulfill({ contentType: "text/plain", body: "Test article" }));
+  await cards.first().click();
+  await page.waitForURL(article);
+  assert.equal(page.context().pages().length, 1);
+  await page.goBack();
+  await page.waitForURL(baseURL + "/resources");
+  await page.goBack();
+  await page.waitForURL(baseURL + "/");
+  assert.equal(page.context().pages().length, 1);
 });
 
 test("sitemap entries have matching canonical URLs and a usable social preview", async t => {

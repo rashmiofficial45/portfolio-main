@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -70,7 +70,7 @@ export default function LighthouseCaseStudiesPage() {
               ["After", wehubAfter, "wehub-after.webp"],
             ] as const).map(([stage, score, image]) => (
               <figure key={stage}>
-                <a target="_blank" rel="noopener" href={`/case-studies/lighthouse/${image}`} aria-label={`Open ${stage.toLowerCase()} Lighthouse screenshot at full size`}>
+                <a href={`/case-studies/lighthouse/${image}`} aria-label={`Open ${stage.toLowerCase()} Lighthouse screenshot at full size`}>
                   <Image src={`/case-studies/lighthouse/${image}`} alt={`Lighthouse report with Performance ${score} and Accessibility, Best Practices, and SEO all at 100`} width={1008} height={188} sizes="(max-width: 570px) 90vw, 350px" />
                 </a>
                 <figcaption><strong>{stage}</strong> · Mobile homepage, median-score run</figcaption>
@@ -138,17 +138,17 @@ export default function LighthouseCaseStudiesPage() {
           </div>
           <p><strong>Live updates and access.</strong> I opened three independent browser sessions against a local Convex backend. An admin saw the owner upload a CSV and move it to Trash without refreshing. When the admin restored it, the file reappeared in the owner’s open tab. Both could download the original bytes again. A user in another workspace never saw the file and received a 404 on direct requests.</p>
           <p className={styles.note}>This test used a local sign-in service and disposable accounts. It exercised the dashboard, subscriptions and storage. Hosted Clerk sign-in and membership webhooks were outside the test.</p>
-          <a className={styles.source} target="_blank" rel="noopener" href="https://github.com/rashmiofficial45/file-storage-app/blob/4a31bc093fa26acf79f7c2d27a29a3dbf8cb224f/tests/convex/files.test.ts">Related Convex unit tests <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} href="https://github.com/rashmiofficial45/file-storage-app/blob/4a31bc093fa26acf79f7c2d27a29a3dbf8cb224f/tests/convex/files.test.ts">Related Convex unit tests <ArrowRight size={14} aria-hidden="true" /></a>
           <BenchmarkTable rows={fileStoreBenchmark} />
           <p className={styles.note}>Three cold-cache runs per page and device with Lighthouse 13.7. The dashboard used a signed-in test account with an empty workspace. A later mobile rerun scored 99 with an LCP of 0.85 seconds.</p>
-          <a className={styles.source} target="_blank" rel="noopener" href="https://github.com/rashmiofficial45/file-storage-app/commit/bd3b2af2db028e73a2ab31cd00621eab70f465e5">View the FileStore performance change <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} href="https://github.com/rashmiofficial45/file-storage-app/commit/bd3b2af2db028e73a2ab31cd00621eab70f465e5">View the FileStore performance change <ArrowRight size={14} aria-hidden="true" /></a>
         </div>
       </PortfolioSection>
 
       <PortfolioSection id="measurement" title="How I measured">
         <div className={styles.study}>
           <p>Largest Contentful Paint (LCP) measures when the largest visible text or image finishes rendering. I compared medians for the same page, device profile, and sign-in state. These are Lighthouse lab measurements. Real-user performance varies with devices, networks, and workspace data.</p>
-          <a className={styles.source} target="_blank" rel="noopener" href="https://web.dev/articles/lcp">Read how LCP is measured <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} href="https://web.dev/articles/lcp">Read how LCP is measured <ArrowRight size={14} aria-hidden="true" /></a>
         </div>
       </PortfolioSection>
     </PortfolioLayout>

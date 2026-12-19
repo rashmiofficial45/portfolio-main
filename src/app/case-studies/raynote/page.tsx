@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, Download } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Download } from "lucide-react";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/page-metadata";
 import PortfolioLayout from "@/components/PortfolioLayout";
@@ -64,8 +64,8 @@ export default function RayNoteCaseStudyPage() {
             </tbody>
           </table>
           <p className={styles.note}>The Oct 11, 2026 report recorded {search.iterations} timed Rust iterations against {search.notes} notes with about {search.indexedTextMb} MB of indexed text. The timings cover the database search path. Keypress-to-paint latency was outside this benchmark.</p>
-          <a className={styles.source} href={`${archive}/smart_search_latency_fix.md`} target="_blank" rel="noopener">Search benchmark report <ArrowUpRight size={14} aria-hidden="true" /></a>
-          <a className={styles.source} href={`${repository}/commit/${search.sourceCommit}`} target="_blank" rel="noopener">Search implementation <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} href={`${archive}/smart_search_latency_fix.md`}>Search benchmark report <ArrowRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} href={`${repository}/commit/${search.sourceCommit}`}>Search implementation <ArrowRight size={14} aria-hidden="true" /></a>
         </div>
       </PortfolioSection>
 
@@ -82,8 +82,8 @@ export default function RayNoteCaseStudyPage() {
             </tbody>
           </table>
           <p className={styles.note}>The isolated fixture measured retained strings and lookup time. The native audit measured process footprint separately and found that WebKit could retain hundreds of megabytes after extended switching through large notes.</p>
-          <a className={styles.source} href={`${archive}/benchmarks/audits/2026-11-02/cache-profile.json`} target="_blank" rel="noopener">Raw cache samples <ArrowUpRight size={14} aria-hidden="true" /></a>
-          <a className={styles.source} href={`${repository}/commit/${cacheChange}`} target="_blank" rel="noopener">Cache accounting change and tests <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} href={`${archive}/benchmarks/audits/2026-11-02/cache-profile.json`}>Raw cache samples <ArrowRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} href={`${repository}/commit/${cacheChange}`}>Cache accounting change and tests <ArrowRight size={14} aria-hidden="true" /></a>
         </div>
       </PortfolioSection>
 
@@ -100,9 +100,9 @@ export default function RayNoteCaseStudyPage() {
             </tbody>
           </table>
           <p>In a later change, I deferred the SQLite search-index check until body search needed it and reduced work in initial window setup. The launch audit predates that change, so it establishes a measured baseline for the packaged app. A paired launch run would be needed to quantify the later change.</p>
-          <a className={styles.source} href={`${archive}/benchmarks/audits/2026-10-30-dff5449/raw/benchmark_a_launch.json`} target="_blank" rel="noopener">Raw launch samples <ArrowUpRight size={14} aria-hidden="true" /></a>
-          <a className={styles.source} href={`${archive}/benchmarks/audits/2026-10-30-dff5449/scripts/audit_suite.ts#L164-L239`} target="_blank" rel="noopener">macOS benchmark harness <ArrowUpRight size={14} aria-hidden="true" /></a>
-          <a className={styles.source} href={`${repository}/commit/${startupChange}`} target="_blank" rel="noopener">Startup implementation <ArrowUpRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} href={`${archive}/benchmarks/audits/2026-10-30-dff5449/raw/benchmark_a_launch.json`}>Raw launch samples <ArrowRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} href={`${archive}/benchmarks/audits/2026-10-30-dff5449/scripts/audit_suite.ts#L164-L239`}>macOS benchmark harness <ArrowRight size={14} aria-hidden="true" /></a>
+          <a className={styles.source} href={`${repository}/commit/${startupChange}`}>Startup implementation <ArrowRight size={14} aria-hidden="true" /></a>
           <a className={styles.source} href={`${pagePath}/benchmark-evidence.json`} download>Download benchmark evidence <Download size={14} aria-hidden="true" /></a>
         </div>
       </PortfolioSection>

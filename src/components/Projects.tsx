@@ -1,4 +1,5 @@
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import Link from "next/link";
 import { projects } from "@/data/projects";
 
 export default function ProjectsSection() {
@@ -34,7 +35,7 @@ export default function ProjectsSection() {
                     <dt>{question}</dt>
                     <dd>
                       {answer}
-                      {source && <> <a className="underline underline-offset-2" href={source.href} target="_blank" rel="noopener">{source.label}</a></>}
+                      {source && <> <a className="underline underline-offset-2" href={source.href}>{source.label}</a></>}
                     </dd>
                   </div>
                 ))}
@@ -48,9 +49,9 @@ export default function ProjectsSection() {
                 Source code <ArrowUpRight size={14} aria-hidden="true" />
               </a>
               {evidence && (
-                <a href={evidence.href} target="_blank" rel="noopener" aria-label={`${evidence.label} for ${title}`}>
-                  {evidence.label} <ArrowUpRight size={14} aria-hidden="true" />
-                </a>
+                <Link href={evidence.href} aria-label={`${evidence.label} for ${title}`}>
+                  {evidence.label} <ArrowRight size={14} aria-hidden="true" />
+                </Link>
               )}
             </div>
           </details>
