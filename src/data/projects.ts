@@ -1,4 +1,5 @@
 import { BrainCircuit, FolderSync, GraduationCap, NotebookPen, type LucideIcon } from "lucide-react";
+import { infraMindDemo, infraMindPath, infraMindRepository, infraMindStudy } from "./inframind";
 import { fileStoreBenchmark, performanceStudiesPath, wehubBenchmark } from "./performance-studies";
 import rayNoteEvidence from "../../public/case-studies/raynote/benchmark-evidence.json";
 
@@ -19,6 +20,7 @@ const [, , wehubBefore, wehubAfter] = wehubBenchmark[0];
 const [, , , , fileBefore, fileAfter] = fileStoreBenchmark[0];
 const { search } = rayNoteEvidence;
 const [letter, , , word] = search.timingsMs;
+const { questions, typing } = infraMindStudy;
 
 export const projects: Project[] = [
   {
@@ -78,34 +80,23 @@ export const projects: Project[] = [
     description: "I built InfraMind to help people compare reports and check an answer against the original page. Sign in to organize PDFs by project, or try the guest demo with sample runbooks.",
     caseStudy: [
       {
-        question: "Source review",
-        answer: "I combined keyword and semantic search so readers can ask about one file or an entire collection. Each citation opens the matching passage and page. When the evidence is incomplete, the app can give a partial answer or decline.",
+        question: "PDF answers",
+        answer: "I combined keyword and semantic search to find the right page. For questions about quarterly changes, I matched the product and periods to table cells so the app can show the calculation alongside its source.",
       },
       {
-        question: "Early benchmark",
-        answer: "I compared two early builds on 50 questions across 12 synthetic PDFs. Coverage of required facts and sources rose from 38/42 to 42/42. Both builds declined the eight unanswerable questions. One answer still included an unrelated table.",
+        question: "Answer quality",
+        answer: `On ${questions.count} new questions about five synthetic PDFs, passes rose from ${questions.before.passes} to ${questions.after.passes}. Median wait time on staging fell from ${questions.before.median} s to ${questions.after.median} s.`,
       },
       {
-        question: "Response time",
-        answer: "I capped the prompt cache and shortened the prompt that selects evidence. In that Oracle Cloud test, median time per completed answer fell from 40.05 s to 22.53 s. The medians cover 39 and 42 answers respectively, excluding three initial errors and all declines.",
-      },
-      {
-        question: "New questions",
-        answer: "In a later test, 16 of 24 unfamiliar questions passed on the first attempt. Tables and cross-document comparisons still need checking against the original pages.",
-        source: {
-          href: "https://github.com/rashmiofficial45/InfraMind/blob/950b23269ff52294b1123de6dc89aa5268d76255/README.md#evidence-and-limits",
-          label: "Version 3.1 results",
-        },
+        question: "Chat performance",
+        answer: `I stopped React from rendering completed answers again on each keystroke. In a local typing test, median browser work for ten characters fell from ${typing.before} ms to ${typing.after} ms.`,
       },
     ],
     technologies: ["React", "TypeScript", "Express", "MongoDB", "Ollama", "Docker", "Oracle Cloud"],
-    github: "https://github.com/rashmiofficial45/InfraMind",
-    live: "https://inframind.rashmiranjanparija.in/#explore",
+    github: infraMindRepository,
+    live: infraMindDemo,
     icon: BrainCircuit,
-    evidence: {
-      href: "https://github.com/rashmiofficial45/InfraMind/blob/950b23269ff52294b1123de6dc89aa5268d76255/docs/releases/v0.1.0/README.md#evaluation-and-release-notes",
-      label: "Benchmark and limits",
-    },
+    evidence: { href: infraMindPath, label: "RAG case study" },
   },
   {
     title: "RayNote",

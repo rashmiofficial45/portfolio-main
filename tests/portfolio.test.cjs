@@ -30,7 +30,7 @@ async function open(t, path = "/", width = 390, beforeNavigate) {
   return page;
 }
 
-for (const path of ["/", "/resources", "/case-studies/lighthouse", "/case-studies/raynote"]) {
+for (const path of ["/", "/resources", "/case-studies/lighthouse", "/case-studies/inframind", "/case-studies/raynote"]) {
   test(`${path} fits mobile through desktop and has accessible labels`, async t => {
     const page = await open(t, path);
     assert.equal(await page.locator("h1").count(), 1);
@@ -73,8 +73,10 @@ test("search, navigation, theme and keyboard shortcuts", async t => {
   await page.keyboard.press("Enter");
   await page.waitForURL("**/#skills");
   await page.keyboard.press("Control+k");
-  await input.fill("InfraMind");
-  assert.equal(await page.locator(".search-result").first().innerText(), "Projects");
+  for (const query of ["InfraMind", "RAG case study"]) {
+    await input.fill(query);
+    assert.equal(await page.locator(".search-result").first().innerText(), "Projects");
+  }
   await page.keyboard.press("Control+k");
   await input.waitFor({ state: "hidden" });
   assert.equal(await page.locator(".search-dialog :focus").count(), 0);
@@ -134,6 +136,7 @@ test("case studies open in the current tab at the correct project", async t => {
   for (const [title, path] of [
     ["WeHub", "/case-studies/lighthouse#wehub"],
     ["FileStore", "/case-studies/lighthouse#filestore"],
+    ["InfraMind", "/case-studies/inframind"],
     ["RayNote", "/case-studies/raynote"],
   ]) {
     const project = page.locator(".project-entry").filter({ has: page.getByText(title, { exact: true }) });
@@ -146,6 +149,29 @@ test("case studies open in the current tab at the correct project", async t => {
     await page.goBack();
     await page.waitForURL(baseURL + "/");
   }
+});
+
+test("InfraMind separates staging results from the local typing benchmark and links the evidence", async t => {
+  const page = await open(t, "/case-studies/inframind");
+  const scores = await page.locator("#results tbody tr").evaluateAll(rows =>
+    rows.map(row => [...row.cells].slice(1).map(cell => cell.textContent)));
+  assert.deepEqual(scores, [
+    ["23/50", "37/50"], ["1/11", "9/11"], ["1/4", "4/4"],
+    ["14.54 s", "8.95 s"], ["39.54 s", "23.18 s"],
+  ]);
+  assert.match(await page.locator("#calculations").innerText(), /25% increase/);
+  assert.match(await page.locator("#chat").innerText(), /69 ms to 12.5 ms/);
+  await page.locator("#results summary").click();
+  assert.match(await page.locator("#results details").innerText(), /91 to 108 out of 150/);
+  const href = await page.locator("#results a[download]").getAttribute("href");
+  const data = await (await page.request.get(href)).json();
+  assert.equal(data.newQuestions.length, 50);
+  assert.equal(data.regression.length, 150);
+  assert.equal(data.typing.before.length, 6);
+  assert.equal(data.typing.after.length, 6);
+  await page.locator('main a[href="/#projects"]').click();
+  await page.waitForURL(baseURL + "/#projects");
+  assert.equal(page.context().pages().length, 1);
 });
 
 test("Browse resources and reading links stay in the current tab", async t => {
@@ -176,6 +202,7 @@ test("sitemap entries have matching canonical URLs and a usable social preview",
   assert.ok(sitemap.ok());
   const urls = [...(await sitemap.text()).matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
   assert.ok(urls.includes(origin + "/"));
+  assert.ok(urls.includes(origin + "/case-studies/inframind"));
   assert.equal(new Set(urls).size, urls.length);
   for (const url of urls) {
     assert.equal(new URL(url).origin, origin);

@@ -45,7 +45,7 @@ export const sections: SectionEntry[] = [
     title: "Projects",
     content: <ProjectsSection />,
     icon: FolderOpen,
-    keywords: `work apps portfolio case studies document comparison guest demo file storage lms macos notes ${projects.map(project => project.title).join(" ")}`,
+    keywords: `work apps portfolio case study case studies document comparison rag citations guest demo file storage lms macos notes ${projects.map(project => project.title).join(" ")}`,
     showInNav: true,
     headingSuffix: <> <span className="section-count" aria-hidden="true">({projects.length})</span></>,
     note: { text: "What I built", side: "right" },
