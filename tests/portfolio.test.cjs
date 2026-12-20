@@ -3,6 +3,8 @@ const { after, before, test } = require("node:test");
 const { chromium, firefox, webkit } = require("playwright");
 
 const engine = { chromium, firefox, webkit }[process.env.PLAYWRIGHT_BROWSER || "chromium"];
+// Default macOS WebKit settings use Option+Tab to include links.
+const tabKey = engine === webkit && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 const baseURL = `http://127.0.0.1:${process.env.PORT || 3000}`;
 const widths = [320, 375, 390, 430, 768, 1024, 1440];
 let browser;
@@ -58,10 +60,67 @@ for (const path of ["/", "/resources", "/case-studies/lighthouse", "/case-studie
   });
 }
 
+test("keyboard focus marks the label or icon without boxing the control", async t => {
+  const page = await open(t);
+  const project = page.locator(".project-entry").first();
+  await project.locator("summary").press("Enter");
+  for (const link of await project.locator(".project-links a").all()) {
+    await page.keyboard.press(tabKey);
+    assert.ok(await link.evaluate(node => node.matches(":focus-visible")));
+    assert.deepEqual(await link.evaluate(node => {
+      const style = getComputedStyle(node);
+      return [style.outlineStyle, style.textDecorationLine];
+    }), ["none", "underline"]);
+  }
+  const icon = page.locator(".contact-copy").first();
+  await icon.focus();
+  assert.equal(await icon.evaluate(node => getComputedStyle(node).outlineStyle), "none");
+  assert.equal(await icon.evaluate(node => getComputedStyle(node, "::after").borderBottomStyle), "solid");
+});
+
+test("reverse tab keeps the focused link below the sticky header", async t => {
+  const page = await open(t);
+  const links = page.locator(".certification-link");
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await links.nth(1).focus();
+    // Start with the preceding row just behind the sticky header.
+    await links.first().evaluate(link => window.scrollBy(0, link.getBoundingClientRect().top - 4));
+    await page.keyboard.press(`Shift+${tabKey}`);
+    await page.waitForFunction(() => {
+      const link = document.querySelector(".certification-link");
+      const header = document.querySelector(".portfolio-header");
+      const rect = link.getBoundingClientRect();
+      return document.activeElement === link && rect.top >= header.getBoundingClientRect().bottom && rect.bottom <= innerHeight;
+    });
+  }
+});
+
+test("search takes over from the activity calendar and navigates without a scroll lock", async t => {
+  const page = await open(t);
+  for (const shortcut of ["Meta+k", "Control+k"]) {
+    await page.locator(".activity-date-trigger").click();
+    await page.locator(".activity-calendar-dialog[open]").waitFor();
+    await page.keyboard.press(shortcut);
+    const input = page.getByRole("searchbox");
+    await input.waitFor();
+    assert.equal(await page.locator("dialog[open]").count(), 1);
+    assert.equal(await page.locator("html[data-activity-calendar-open]").count(), 0);
+    assert.ok(await input.evaluate(node => node === document.activeElement));
+    await input.fill("Projects");
+    await input.press("Enter");
+    await page.waitForURL("**/#projects");
+    await page.waitForFunction(() => {
+      const top = document.querySelector("#projects").getBoundingClientRect().top;
+      return top >= document.querySelector(".portfolio-header").getBoundingClientRect().bottom && top < innerHeight;
+    });
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+  }
+});
+
 test("search, navigation, theme and keyboard shortcuts", async t => {
   const page = await open(t);
-  // Default macOS WebKit settings use Option+Tab to include links.
-  await page.keyboard.press(engine === webkit && process.platform === "darwin" ? "Alt+Tab" : "Tab");
+  await page.keyboard.press(tabKey);
   assert.equal(await page.locator(":focus").innerText(), "Skip to content");
   await page.keyboard.press("Enter");
   await page.waitForURL("**/#main-content");

@@ -77,13 +77,41 @@
   background: var(--panel);
 }
 
-.portfolio :where(section, #main-content) {
+.portfolio :where(section, #main-content),
+.portfolio :where(main, footer) :where(a, button, summary):not(dialog *) {
   scroll-margin-top: var(--header-offset);
 }
 
-.portfolio :is(a, button, summary, input):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+/* Keep native focus in forced colors and the custom search and calendar cues. */
+@media (forced-colors: none) {
+  .portfolio :where(a, button, summary, #main-content):focus-visible {
+    outline: none;
+  }
+}
+
+/* Underline just the label on rows that also contain a description. */
+.portfolio :where(a:not(.resource-link, .certification-link, .contact-method-link, .search-result),
+                  summary:not(.project-summary, .experience-summary)):focus-visible,
+.portfolio :where(a, summary):focus-visible :is(h3, .project-title, .experience-role-title, .certification-title, .contact-method-value),
+.portfolio figure a:focus-visible + figcaption {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+}
+
+.portfolio :where(button:not(.search-result, .calendar-day, .activity-calendar-date), .follow-links a):focus-visible {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 4px;
+    width: 14px;
+    margin-inline: auto;
+    border-bottom: 2px solid currentColor;
+    pointer-events: none;
+  }
 }
 
 .skip-link {
@@ -629,10 +657,6 @@
   background: var(--soft);
 }
 
-.resource-link:focus-visible {
-  outline-offset: -3px;
-}
-
 .resource-link h3 {
   font-size: 16px;
   font-weight: 600;
@@ -796,10 +820,6 @@
 
 .experience-summary::-webkit-details-marker {
   display: none;
-}
-
-.portfolio .experience-summary:focus-visible {
-  outline-width: 1px;
 }
 
 .experience-marker {

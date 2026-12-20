@@ -94,9 +94,21 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
       return;
     }
 
-    panel.showModal();
-    panel.querySelector(".search-results")?.scrollTo(0, 0);
-    input.current?.focus();
+    const openSearch = () => {
+      if (!panel.isConnected || panel.open) return;
+      panel.showModal();
+      panel.querySelector(".search-results")?.scrollTo(0, 0);
+      input.current?.focus();
+    };
+
+    // Let the calendar restore page scrolling and focus before search takes over.
+    const calendar = document.querySelector<HTMLDialogElement>(".activity-calendar-dialog[open]");
+    if (calendar) {
+      calendar.addEventListener("close", openSearch, { once: true });
+      calendar.close();
+    } else {
+      openSearch();
+    }
   }, [closeSearch]);
 
   useEffect(() => {
