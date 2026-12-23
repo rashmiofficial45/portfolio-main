@@ -28,7 +28,12 @@ function parseCommitResult(value: unknown): CommitSearchResult {
     throw new Error("GitHub returned an invalid commit result");
   }
 
-  return { repositoryId, sha: sha.toLowerCase(), date: authorDate.slice(0, 10) };
+  // Date.parse normalizes impossible dates such as February 30 to the next month.
+  const date = authorDate.slice(0, 10);
+  if (new Date(date).toISOString().slice(0, 10) !== date) {
+    throw new Error("GitHub returned an invalid commit date");
+  }
+  return { repositoryId, sha: sha.toLowerCase(), date };
 }
 
 export function parseCommitSearchPage(value: unknown): CommitSearchPage {
@@ -41,6 +46,7 @@ export function parseCommitSearchPage(value: unknown): CommitSearchPage {
   return { totalCount: value.total_count, commits: value.items.map(parseCommitResult) };
 }
 
+/** Reject incomplete or overlapping pages so a changing search result cannot silently skew daily counts. */
 export function countCommitsByDay(firstPage: CommitSearchPage, remainingPages: CommitSearchPage[]): Record<string, number> {
   const counts: Record<string, number> = {};
   const seen = new Set<string>();

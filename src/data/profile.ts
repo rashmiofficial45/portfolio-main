@@ -12,6 +12,7 @@ export const profile = {
 };
 
 export const emailAddress = "rashmiofficial45@gmail.com";
+/** The activity fetcher derives the GitHub username from the first path segment. */
 export const githubProfileUrl = "https://github.com/rashmiofficial45";
 export const linkedInProfileUrl = "https://www.linkedin.com/in/rashmi-ranjan-parija/";
 

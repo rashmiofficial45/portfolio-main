@@ -37,7 +37,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm audit --audit-level high
       - run: pnpm check
-      - run: node --experimental-strip-types --test tests/views.test.mjs
+      - run: node --experimental-strip-types --test tests/*.test.mjs
       - run: pnpm build
       - run: node scripts/check-bundle.mjs
       - run: pnpm exec playwright install --with-deps chromium firefox

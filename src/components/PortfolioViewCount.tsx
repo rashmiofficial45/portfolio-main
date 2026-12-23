@@ -9,7 +9,10 @@ const recordedStorageKey = "portfolio-visitor-recorded";
 
 function getVisitorId() {
   const storedId = localStorage.getItem(visitorStorageKey);
-  if (storedId) return storedId;
+  // Recover from stale or corrupted storage before sending the idempotency key.
+  if (storedId && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(storedId)) {
+    return storedId;
+  }
 
   const visitorId = crypto.randomUUID();
   localStorage.setItem(visitorStorageKey, visitorId);
@@ -19,10 +22,12 @@ function getVisitorId() {
 async function loadViewCount() {
   let visitorId: string | undefined;
   try {
+    // Serialize first visits across tabs where Web Locks is available so both tabs reuse one ID.
     visitorId = navigator.locks
       ? await navigator.locks.request(visitorStorageKey, getVisitorId)
       : getVisitorId();
 
+    // Only skip registration when the server has acknowledged this particular ID.
     if (localStorage.getItem(recordedStorageKey) === visitorId) {
       visitorId = undefined;
     }
@@ -36,7 +41,8 @@ async function loadViewCount() {
     keepalive: true,
   } : undefined);
   if (!response.ok) throw new Error("View count unavailable");
-  const { views } = await response.json() as { views: number };
+  const { views } = await response.json();
+  if (!Number.isSafeInteger(views) || views < 0) throw new Error("Invalid view count");
 
   if (visitorId) {
     try {
@@ -54,6 +60,7 @@ export default function PortfolioViewCount() {
 
   useEffect(() => {
     let mounted = true;
+    // Reuse the in-flight request when React replays the effect during development.
     request.current ??= loadViewCount();
     request.current.then(total => {
       if (mounted) setViews(total);

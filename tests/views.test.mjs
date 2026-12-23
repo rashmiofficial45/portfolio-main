@@ -10,6 +10,7 @@ import { GET, POST } from "../src/app/api/views/route.ts";
 let directory;
 let originalEnv;
 
+// Isolate visitor IDs per test and keep the developer’s configured counter out of the test run.
 beforeEach(() => {
   originalEnv = process.env;
   directory = mkdtempSync(join(tmpdir(), "portfolio-counter-"));
@@ -80,4 +81,44 @@ test("an unconfigured deployment or invalid upstream count fails without caching
   const response = await GET();
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("a partially configured counter never records a successful visit in the wrong database", async () => {
+  const id = randomUUID();
+  process.env.PORTFOLIO_VIEWS_ORIGIN = "https://counter.test";
+  assert.equal((await visit(id)).status, 503);
+  delete process.env.PORTFOLIO_VIEWS_ORIGIN;
+  process.env.PORTFOLIO_VIEWS_TOKEN = "test-only";
+  assert.equal((await visit(id)).status, 503);
+  delete process.env.PORTFOLIO_VIEWS_TOKEN;
+  assert.deepEqual(await (await GET()).json(), { views: 0 });
+});
+
+test("counter reads use a brief cache and never forward a visitor hash", async (t) => {
+  process.env.PORTFOLIO_VIEWS_ORIGIN = "https://counter.test";
+  process.env.PORTFOLIO_VIEWS_TOKEN = "test-only";
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ views: 10 }));
+  const response = await GET();
+  assert.deepEqual(await response.json(), { views: 10 });
+  assert.equal(response.headers.get("cache-control"), "public, max-age=15");
+  const [, options] = fetch.mock.calls[0].arguments;
+  assert.equal(options.method, "GET");
+  assert.equal(options.headers.has("Idempotency-Key"), false);
+});
+
+test("failed upstream writes cannot mark a visit as recorded", async (t) => {
+  process.env.PORTFOLIO_VIEWS_ORIGIN = "https://counter.test";
+  process.env.PORTFOLIO_VIEWS_TOKEN = "test-only";
+  const fetch = t.mock.method(globalThis, "fetch");
+  for (const result of [
+    () => new Response(null, { status: 503 }),
+    () => new Response("invalid json"),
+    () => Response.json({ views: 1.5 }),
+    () => { throw new Error("offline"); },
+  ]) {
+    fetch.mock.mockImplementation(result);
+    const response = await visit(randomUUID());
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }
 });

@@ -2,12 +2,12 @@ export default function AboutSection() {
   return (
     <div className="about-copy">
       <p>
-        I build web applications from the interface to the API. At Accenture, I use React and
-        TypeScript to build live dashboards for healthcare teams.
+        I build web applications with React and TypeScript. At Accenture, I connected three
+        healthcare dashboards to REST APIs and WebSockets so teams can see changes without refreshing.
       </p>
       <p>
-        Outside work, I built two Next.js apps. WeHub lets creators publish courses, and
-        FileStore helps teams share files and recover accidental deletions.
+        My projects include InfraMind, which compares PDFs and shows the sources behind calculations,
+        and FileStore, a Next.js workspace that keeps shared files in sync.
       </p>
     </div>
   );

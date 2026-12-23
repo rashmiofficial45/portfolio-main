@@ -1,3 +1,10 @@
+/* Release the lock as soon as the dialog closes, before a section link scrolls. */
+html:has(.search-dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+  scrollbar-gutter: stable;
+}
+
 .search-dialog {
   --search-glass-blur: 6px;
   --search-dialog-offset: min(14dvh, 144px);
@@ -10,6 +17,7 @@
   max-height: min(452px, calc(100dvh - var(--search-dialog-offset) - 32px));
   margin: auto;
   overflow: hidden;
+  overscroll-behavior: none;
   border: 1px solid var(--edge);
   border-radius: 24px;
   background: var(--panel);
@@ -27,8 +35,10 @@
   flex-direction: column;
 }
 
+/* Keep the glass effect on the dialog so the rest of the page stays sharp. */
 .search-dialog::backdrop {
   background: transparent;
+  touch-action: pinch-zoom;
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
@@ -227,6 +237,17 @@
 }
 
 @media (max-width: 620px) and (pointer: coarse) {
+  .command-footer {
+    display: none;
+  }
+}
+
+@media (max-height: 420px) {
+  .search-dialog {
+    --search-dialog-offset: 0px;
+    max-height: min(300px, calc(100dvh - 24px));
+  }
+
   .command-footer {
     display: none;
   }

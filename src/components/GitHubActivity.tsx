@@ -1,9 +1,10 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import ActivityDatePicker from "@/components/ActivityDatePicker";
 import { githubProfileUrl } from "@/data/profile";
+import { isCalendarRange } from "@/lib/github-calendar";
 import type { ActivityDay } from "@/lib/github-activity";
 
 const month = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
@@ -17,8 +18,42 @@ function contributionLabel(count: number) {
   return count + (count === 1 ? " contribution" : " contributions");
 }
 
+// Keep the selection inside the horizontal scroller without moving the page.
+function revealDay(grid: HTMLDivElement | null, index?: number) {
+  const selector = index === undefined ? "[data-selected]" : `[data-day="${index}"]`;
+  const cell = grid?.querySelector<HTMLButtonElement>(selector);
+  if (!grid || !cell) return;
+
+  const { left, right } = cell.getBoundingClientRect();
+  const visibleLeft = grid.getBoundingClientRect().left + grid.clientLeft;
+  const visibleRight = visibleLeft + grid.clientWidth;
+  const padding = parseFloat(getComputedStyle(grid).paddingLeft);
+  if (left < visibleLeft + padding) grid.scrollLeft += left - visibleLeft - padding;
+  else if (right > visibleRight - padding) grid.scrollLeft += right - visibleRight + padding;
+  return cell;
+}
+
+/** Validate the entire replacement before discarding the saved grid and its date positions. */
+function isActivitySeries(value: unknown): value is ActivityDay[] {
+  return Array.isArray(value) && isCalendarRange(value) && value.every(day =>
+    Number.isSafeInteger(day.contributions) && day.contributions >= 0 &&
+    Number.isInteger(day.level) && day.level >= 0 && day.level <= 4 &&
+    (day.commits === null || (Number.isSafeInteger(day.commits) && day.commits >= 0))
+  );
+}
+
 export default function GitHubActivity({ initialDays }: { initialDays: ActivityDay[] }) {
   const [liveDays, setLiveDays] = useState<ActivityDay[] | null>(null);
+  const focusedGrid = useRef<Element | null>(null);
+
+  useLayoutEffect(() => {
+    // A live refresh can remove the focused date. Keep keyboard navigation in the same grid.
+    const grid = focusedGrid.current;
+    if (grid && (document.activeElement === document.body || document.activeElement?.closest("[inert]"))) {
+      grid.querySelector<HTMLButtonElement>('button[tabindex="0"]:not([inert] *)')?.focus({ preventScroll: true });
+    }
+    focusedGrid.current = null;
+  }, [liveDays]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -26,8 +61,10 @@ export default function GitHubActivity({ initialDays }: { initialDays: ActivityD
     async function refresh() {
       const response = await fetch("/api/github-activity", { signal: controller.signal });
       if (!response.ok) return;
-      const days: ActivityDay[] = await response.json();
-      if (!controller.signal.aborted && days.length) setLiveDays(days);
+      const days: unknown = await response.json();
+      if (controller.signal.aborted || !isActivitySeries(days)) return;
+      focusedGrid.current = document.activeElement?.closest(".contribution-calendar, .activity-calendar-months") ?? null;
+      setLiveDays(days);
     }
 
     void refresh().catch(() => {
@@ -50,8 +87,8 @@ function GitHubActivityCalendar({ days, savedCalendar }: { days: ActivityDay[]; 
   // The rolling calendar can gain or lose a week when live data replaces the snapshot.
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const selectedIndex = days.findIndex(day => day.date === selectedDate);
-  const focusedDay = selectedIndex < 0 ? lastDayIndex : selectedIndex;
-  const [active, setActive] = useState<{ day: number; date: string; x: number; y: number } | null>(null);
+  const focusedDay = selectedIndex >= 0 ? selectedIndex : selectedDate && selectedDate < days[0].date ? 0 : lastDayIndex;
+  const [active, setActive] = useState<{ day: number; date: string; x: number; y: number; below: boolean } | null>(null);
   const selectedDay = days[focusedDay];
   const tooltipDay = active && days[active.day]?.date === active.date ? days[active.day] : null;
   const total = days.reduce((sum, day) => sum + day.contributions, 0);
@@ -62,37 +99,73 @@ function GitHubActivityCalendar({ days, savedCalendar }: { days: ActivityDay[]; 
     return sunday.getUTCDate() <= 7 ? [{ label: month.format(sunday), week: index / 7 }] : [];
   });
 
-  useEffect(() => {
-    const grid = calendar.current;
-    if (grid) grid.scrollLeft = grid.scrollWidth - grid.clientWidth;
-  }, []);
-
-  function showDay(day: number, cell: HTMLElement) {
+  const showDay = useCallback((day: number, cell: HTMLElement) => {
     const box = figure.current?.getBoundingClientRect();
     if (!box) return;
 
     const target = cell.getBoundingClientRect();
     const x = target.left + target.width / 2 - box.left;
-    setActive(x < 0 || x > box.width ? null : { day, date: days[day].date, x, y: target.top - box.top });
-  }
+    const headerBottom = document.querySelector(".portfolio-header")?.getBoundingClientRect().bottom ?? 0;
+    const below = target.top - headerBottom < 104 && window.innerHeight - target.bottom > target.top - headerBottom;
+    setActive(x < 0 || x > box.width ? null : {
+      day, date: days[day].date, x, y: (below ? target.bottom : target.top) - box.top, below,
+    });
+  }, [days]);
 
-  function revealDay(index: number) {
+  // Moving a tooltip does not change the buttons or their accessible date labels.
+  const dayButtons = useMemo(() => days.map((day, index) => (
+    <button
+      type="button"
+      className="calendar-day"
+      key={day.date}
+      style={{ gridColumn: Math.floor(index / 7) + 1, gridRow: (index % 7) + 2 }}
+      data-level={day.level}
+      data-day={index}
+      data-selected={index === focusedDay ? "" : undefined}
+      tabIndex={index === focusedDay ? 0 : -1}
+      aria-label={date.format(new Date(day.date)) + ", " + commitLabel(day.commits) + ", " + contributionLabel(day.contributions)}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "touch") setActive(null);
+        else showDay(index, event.currentTarget);
+      }}
+      onFocus={(event) => {
+        setSelectedDate(day.date);
+        if (event.currentTarget.matches(":focus-visible")) showDay(index, event.currentTarget);
+      }}
+      onClick={() => setSelectedDate(day.date)}
+    />
+  )), [days, focusedDay, showDay]);
+
+  useEffect(() => {
     const grid = calendar.current;
-    const cell = grid?.querySelector<HTMLButtonElement>(`[data-day="${index}"]`);
-    if (!grid || !cell) return;
-
-    const { left, right } = cell.getBoundingClientRect();
-    const visibleLeft = grid.getBoundingClientRect().left + grid.clientLeft;
-    const visibleRight = visibleLeft + grid.clientWidth;
-    if (left < visibleLeft) grid.scrollLeft += left - visibleLeft - 2;
-    else if (right > visibleRight) grid.scrollLeft += right - visibleRight + 2;
-    return cell;
-  }
+    if (!grid) return;
+    const updateSelection = () => {
+      const cell = revealDay(grid);
+      if (cell?.matches(":focus-visible")) showDay(Number(cell.dataset.day), cell);
+      else setActive(null);
+    };
+    const observer = new ResizeObserver(updateSelection);
+    observer.observe(grid);
+    // A rapid rotation and back can reset scrollLeft between two identical
+    // observations. A height-only toolbar resize should leave manual scrolling alone.
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    function handleResize() {
+      if (width !== window.innerWidth || height === window.innerHeight) updateSelection();
+      width = window.innerWidth;
+      height = window.innerHeight;
+    }
+    window.addEventListener("resize", handleResize);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [showDay]);
 
   function chooseDate(index: number) {
     setSelectedDate(days[index].date);
     setActive(null);
-    revealDay(index);
+    revealDay(calendar.current, index);
   }
 
   function navigateCalendar(event: KeyboardEvent<HTMLDivElement>) {
@@ -108,7 +181,7 @@ function GitHubActivityCalendar({ days, savedCalendar }: { days: ActivityDay[]; 
     event.preventDefault();
     const next = event.key === "Home" ? 0 : event.key === "End" ? lastDayIndex :
       Math.max(0, Math.min(lastDayIndex, focusedDay + (offset ?? 0)));
-    revealDay(next)?.focus({ preventScroll: true });
+    revealDay(calendar.current, next)?.focus({ preventScroll: true });
   }
 
   return (
@@ -150,34 +223,12 @@ function GitHubActivityCalendar({ days, savedCalendar }: { days: ActivityDay[]; 
             {label}
           </span>
         ))}
-        {days.map((day, index) => (
-          <button
-            type="button"
-            className="calendar-day"
-            key={day.date}
-            style={{ gridColumn: Math.floor(index / 7) + 1, gridRow: (index % 7) + 2 }}
-            data-level={day.level}
-            data-day={index}
-            data-selected={index === focusedDay ? "" : undefined}
-            tabIndex={index === focusedDay ? 0 : -1}
-            aria-label={date.format(new Date(day.date)) + ", " + commitLabel(day.commits) + ", " + contributionLabel(day.contributions)}
-            onPointerEnter={(event) => {
-              if (event.pointerType !== "touch") showDay(index, event.currentTarget);
-            }}
-            onFocus={(event) => {
-              setSelectedDate(days[index].date);
-              showDay(index, event.currentTarget);
-            }}
-            onClick={(event) => {
-              setSelectedDate(days[index].date);
-              showDay(index, event.currentTarget);
-            }}
-          />
-        ))}
+        {dayButtons}
       </div>
       {active && tooltipDay && (
         <div
           className="activity-tooltip"
+          data-below={active.below || undefined}
           aria-hidden="true"
           style={{ left: "clamp(90px, " + active.x + "px, calc(100% - 90px))", top: active.y }}
         >

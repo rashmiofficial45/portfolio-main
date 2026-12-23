@@ -17,6 +17,7 @@ function summarize(cases: typeof evidence.newQuestions) {
   function measure(version: "before" | "after") {
     const results = cases.map(row => row[version]);
     const times = results.map(result => result.ms).sort((a, b) => a - b);
+    // A correct refusal counts as a pass when the documents lack the requested evidence.
     const passed = results.filter(({ grade }) => grade === "Complete" || grade === "Correct abstention");
     return {
       passes: passed.length,
@@ -29,6 +30,7 @@ function summarize(cases: typeof evidence.newQuestions) {
 }
 
 const { newQuestions, regression, staging, typing } = evidence;
+/** Calculations and follow-ups are subsets of the new questions. Report regression cases separately. */
 export const infraMindStudy = {
   example: staging.example,
   questions: summarize(newQuestions),

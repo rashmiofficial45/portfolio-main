@@ -36,6 +36,7 @@ export default function PortfolioControls({ sectionLinks }: { sectionLinks: Sect
   }
 
   const toggleTheme = useCallback(async () => {
+    // The button and keyboard shortcut share a transition. Ignore overlapping requests until it completes.
     if (fading.current) return;
 
     const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
@@ -61,6 +62,7 @@ export default function PortfolioControls({ sectionLinks }: { sectionLinks: Sect
   useEffect(() => {
     if (!shortcutEnabled) return;
 
+    /** Leave plain D available to text fields, input methods and open dialogs. */
     function handleShortcut(event: KeyboardEvent) {
       if (event.key.toLowerCase() !== "d" || event.defaultPrevented || event.repeat ||
         event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
@@ -80,6 +82,7 @@ export default function PortfolioControls({ sectionLinks }: { sectionLinks: Sect
 
   return (
     <div className="toolbar">
+      {/* Place new toolbar buttons in the desired Tab order alongside search and theme. */}
       <PortfolioSearch
         sectionLinks={sectionLinks}
         onToggleTheme={toggleTheme}

@@ -42,6 +42,7 @@ const FormField = <
   )
 }
 
+// Combine the field name and item ID so labels, help text and errors reference the same control.
 const useFormField = () => {
   const fieldContext = React.useContext(FormFieldContext)
   const itemContext = React.useContext(FormItemContext)

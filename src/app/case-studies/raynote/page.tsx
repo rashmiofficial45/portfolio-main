@@ -19,6 +19,7 @@ export const metadata = pageMetadata(
   "How I reduced first-keystroke search latency and bounded RayNote’s editor cache, with benchmark evidence from macOS.",
 );
 
+/** Each archived trial has five samples. Sort a copy to preserve the recorded run order. */
 function medianOfFive(samples: number[]) {
   return [...samples].sort((first, second) => first - second)[2];
 }
@@ -64,6 +65,8 @@ export default function RayNoteCaseStudyPage() {
             </tbody>
           </table>
           <p className={styles.note}>The Oct 11, 2026 report recorded {search.iterations} timed Rust iterations against {search.notes} notes with about {search.indexedTextMb} MB of indexed text. The timings cover the database search path. Keypress-to-paint latency was outside this benchmark.</p>
+          <p><strong>What if I press Return before results arrive?</strong> In a test with a simulated 650 ms response, I pressed Return twice during a search. The picker waited for the current result and opened it once. A separate test checked that a failed query could not open a stale result.</p>
+          <a className={styles.source} href={`${repository}/blob/main/src/components/__tests__/auditSearchModal.test.tsx`}>Search regression tests <ArrowRight size={14} aria-hidden="true" /></a>
           <a className={styles.source} href={`${archive}/smart_search_latency_fix.md`}>Search benchmark report <ArrowRight size={14} aria-hidden="true" /></a>
           <a className={styles.source} href={`${repository}/commit/${search.sourceCommit}`}>Search implementation <ArrowRight size={14} aria-hidden="true" /></a>
         </div>

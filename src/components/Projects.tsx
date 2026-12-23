@@ -1,11 +1,13 @@
 import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
-import Link from "next/link";
+import HomePageLink from "@/components/HomePageLink";
 import { projects } from "@/data/projects";
 
+/** Keep the demo link outside the disclosure so opening a demo never toggles the project details. */
 export default function ProjectsSection() {
   return (
     <ul className="project-list" role="list">
-      {projects.map(({ title, summary, date, description, technologies, icon: Icon, caseStudy, live, github, evidence }) => (
+      {/* Add projects in src/data/projects.ts. Everything inside this map repeats per project. */}
+      {projects.map(({ title, summary, result, date, description, technologies, icon: Icon, caseStudy, live, github, evidence }) => (
         <li className="project-entry" key={title}>
           {live && (
             <a className="project-demo" href={live} target="_blank" rel="noopener" aria-label={`Live demo for ${title}`}>
@@ -22,11 +24,14 @@ export default function ProjectsSection() {
                 <span className="project-description">
                   {date && <><time dateTime={date.value}>{date.label}</time>{" · "}</>}
                   {summary}
+                  {/* Keep always-visible metrics here. Interactive controls belong outside summary. */}
+                  <span className="project-result">{result}</span>
                 </span>
               </span>
               <ChevronDown className="project-chevron" size={17} aria-hidden="true" />
             </summary>
 
+            {/* Put expanded-only content here and supporting links in project-links below. */}
             <div className="project-details">
               <p>{description}</p>
               <dl className="project-case-study">
@@ -49,9 +54,9 @@ export default function ProjectsSection() {
                 Source code <ArrowUpRight size={14} aria-hidden="true" />
               </a>
               {evidence && (
-                <Link href={evidence.href} aria-label={`${evidence.label} for ${title}`}>
+                <HomePageLink returnTo="project" href={evidence.href} aria-label={`${evidence.label} for ${title}`}>
                   {evidence.label} <ArrowRight size={14} aria-hidden="true" />
-                </Link>
+                </HomePageLink>
               )}
             </div>
           </details>

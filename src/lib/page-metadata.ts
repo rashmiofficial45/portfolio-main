@@ -9,6 +9,7 @@ const socialPreview = {
   alt: `${profile.name} · ${profile.role} · ${profile.specialties}`,
 };
 
+/** Resolve canonical and sharing URLs against the public origin even when rendering a preview. */
 export function pageMetadata(path: string, title: string, description: string): Metadata {
   const url = new URL(path, siteUrl);
   const fullTitle = path === "/" ? title : `${title} | ${profile.name}`;

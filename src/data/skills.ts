@@ -2,6 +2,7 @@ import { Workflow, type LucideIcon } from "lucide-react";
 
 type Skill = {
   label: string;
+  // Use a filename stem from public/stack-icons for brand artwork or a Lucide component for a generic symbol.
   icon: string | LucideIcon;
   iconExtension?: "webp";
   href: string;

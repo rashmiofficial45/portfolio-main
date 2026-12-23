@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { readFile } = require("node:fs/promises");
 const { after, before, test } = require("node:test");
 const { chromium, firefox, webkit } = require("playwright");
 
@@ -6,7 +7,7 @@ const engine = { chromium, firefox, webkit }[process.env.PLAYWRIGHT_BROWSER || "
 // Default macOS WebKit settings use Option+Tab to include links.
 const tabKey = engine === webkit && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 const baseURL = `http://127.0.0.1:${process.env.PORT || 3000}`;
-const widths = [320, 375, 390, 430, 768, 1024, 1440];
+const widths = [320, 375, 390, 430, 621, 768, 1024, 1440];
 let browser;
 
 before(async () => {
@@ -14,8 +15,8 @@ before(async () => {
 });
 after(() => browser?.close());
 
-async function open(t, path = "/", width = 390, beforeNavigate) {
-  const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: "reduce" });
+async function open(t, path = "/", width = 390, { beforeNavigate, hasTouch = false } = {}) {
+  const page = await browser.newPage({ baseURL, viewport: { width, height: 844 }, reducedMotion: "reduce", hasTouch });
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -29,6 +30,10 @@ async function open(t, path = "/", width = 390, beforeNavigate) {
   const response = await page.goto(path);
   assert.equal(response.status(), 200);
   await page.evaluate(() => document.fonts.ready);
+  // Keyboard shortcuts attach during hydration, which can finish after the load event.
+  if (path === "/" && !beforeNavigate) {
+    await page.locator(".portfolio-views").filter({ hasText: "1 view" }).waitFor();
+  }
   return page;
 }
 
@@ -43,7 +48,7 @@ for (const path of ["/", "/resources", "/case-studies/lighthouse", "/case-studie
     for (const width of widths) {
       await page.setViewportSize({ width, height: 844 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      const clipped = await page.locator("main a:visible, header a:visible, table").evaluateAll(nodes =>
+      const clipped = await page.locator("main a:visible, header a:visible, header button:visible, table").evaluateAll(nodes =>
         nodes.filter(node => {
           const rect = node.getBoundingClientRect();
           return rect.left < -1 || rect.right > innerWidth + 1;
@@ -59,6 +64,32 @@ for (const path of ["/", "/resources", "/case-studies/lighthouse", "/case-studie
     }
   });
 }
+
+test("both Lighthouse comparisons load and open their full-size images", async t => {
+  const page = await open(t, "/case-studies/lighthouse");
+  const reports = page.locator("#wehub figure a img");
+  assert.equal(await reports.count(), 2);
+  for (const report of await reports.all()) {
+    await report.scrollIntoViewIfNeeded();
+    const href = await report.evaluate(async img => {
+      await img.decode();
+      return img.closest("a").href;
+    });
+    const image = await page.request.get(href);
+    assert.equal(image.status(), 200);
+    assert.match(image.headers()["content-type"], /^image\/webp/);
+  }
+});
+
+test("Tab continues in the selected section after keyboard navigation", async t => {
+  const page = await open(t);
+  for (const section of ["projects", "experience", "contact"]) {
+    await page.locator(`.portfolio-nav a[href="#${section}"]`).press("Enter");
+    await page.waitForURL(`**/#${section}`);
+    await page.keyboard.press(tabKey);
+    assert.equal(await page.locator(":focus").evaluate(el => el.closest("section")?.id), section);
+  }
+});
 
 test("keyboard focus marks the label or icon without boxing the control", async t => {
   const page = await open(t);
@@ -76,6 +107,47 @@ test("keyboard focus marks the label or icon without boxing the control", async 
   await icon.focus();
   assert.equal(await icon.evaluate(node => getComputedStyle(node).outlineStyle), "none");
   assert.equal(await icon.evaluate(node => getComputedStyle(node, "::after").borderBottomStyle), "solid");
+});
+
+test("featured credentials expand by keyboard without duplicating links", async t => {
+  const page = await open(t, "/#certifications", 320);
+  const more = page.locator(".certification-more summary");
+  const links = page.locator(".certification-link");
+  const total = await links.count();
+  assert.equal(await page.locator(".certification-link:visible").count(), 4);
+  assert.equal(await more.innerText(), `View all ${total} certifications`);
+  await more.press("Enter");
+  const urls = await links.evaluateAll(items => items.map(link => link.href));
+  assert.equal(new Set(urls).size, total);
+  assert.equal(await page.locator(".certification-link:visible").count(), total);
+  assert.equal(await more.innerText(), "Show fewer certifications");
+  await more.press("Space");
+  assert.equal(await page.locator(".certification-link:visible").count(), 4);
+});
+
+test("project results show benchmark scope before expansion", async t => {
+  const page = await open(t, "/#projects", 375);
+  for (const [name, scope] of [["InfraMind", /Staging .*synthetic PDFs/], ["FileStore", /Mobile Lighthouse .*signed-in dashboard/], ["WeHub", /Mobile Lighthouse .*homepage score/], ["RayNote", /Local SQLite .*notes/]]) {
+    const row = page.locator(".project-entry").filter({ has: page.getByText(name, { exact: true }) });
+    assert.match(await row.locator(".project-result:visible").innerText(), scope);
+    assert.equal(await row.locator("details[open]").count(), 0);
+  }
+});
+
+test("live links align with project disclosure icons across breakpoints", async t => {
+  const page = await open(t, "/#projects");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 767, 768, 820, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const deltas = await page.locator(".project-entry").evaluateAll(entries => entries.map(entry => {
+      const center = selector => {
+        const box = entry.querySelector(selector).getBoundingClientRect();
+        return box.top + box.height / 2;
+      };
+      return Math.abs(center(".project-demo") - center(".project-chevron"));
+    }));
+    assert.ok(deltas.every(delta => delta <= 1), `${width}px alignment: ${deltas}`);
+  }
 });
 
 test("reverse tab keeps the focused link below the sticky header", async t => {
@@ -115,6 +187,65 @@ test("search takes over from the activity calendar and navigates without a scrol
       return top >= document.querySelector(".portfolio-header").getBoundingClientRect().bottom && top < innerHeight;
     });
     assert.equal(await page.locator("dialog[open]").count(), 0);
+  }
+});
+
+test("search keeps the page still while its own results can scroll", async t => {
+  const page = await open(t, "/#projects", 1280);
+  await page.locator(".search-trigger").click();
+  const results = page.locator(".search-results");
+  const start = await page.evaluate(() => scrollY);
+  assert.ok(start > 0);
+  await page.mouse.move(30, 500);
+  await page.mouse.wheel(0, 400);
+  await results.hover();
+  await page.mouse.wheel(0, 200);
+  await page.waitForFunction(() => document.querySelector(".search-results").scrollTop > 0);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => scrollY), start);
+  await page.mouse.wheel(0, 240);
+  await page.waitForFunction(y => scrollY > y, start);
+});
+
+test("short screens show a full result and arrow navigation lets users refine a query", async t => {
+  const page = await open(t, "/", 320);
+  await page.setViewportSize({ width: 320, height: 260 });
+  await page.keyboard.press("Control+k");
+  const input = page.getByRole("searchbox");
+  await input.fill("pr");
+  await input.press("ArrowDown");
+  const first = page.locator(".search-result").first();
+  const row = await first.boundingBox();
+  const panel = await page.locator(".search-results").boundingBox();
+  assert.ok(row.y >= panel.y && row.y + row.height <= panel.y + panel.height);
+  await page.keyboard.type("oj");
+  assert.equal(await input.inputValue(), "proj");
+  await input.press("ArrowDown");
+  await page.keyboard.press("Backspace");
+  assert.equal(await input.inputValue(), "pro");
+});
+
+test("typing a second word after arrowing to a result preserves the space", async t => {
+  const page = await open(t);
+  await page.keyboard.press("Control+k");
+  const input = page.getByRole("searchbox");
+  await input.fill("tech");
+  await input.press("ArrowDown");
+  await page.keyboard.press("Space");
+  await page.keyboard.type("stack");
+  assert.equal(await input.inputValue(), "tech stack");
+  assert.equal(await page.locator(".search-result").first().innerText(), "Tech stack");
+});
+
+test("search finds project evidence and punctuated technology names", async t => {
+  const page = await open(t);
+  await page.locator(".search-trigger").click();
+  for (const [query, target] of [
+    ["Lighthouse", "Projects"], ["Lighthouse case study", "Projects"],
+    ["NodeJS", "Tech stack"], ["Node.js", "Tech stack"], ["NextJS", "Tech stack"],
+  ]) {
+    await page.getByRole("searchbox").fill(query);
+    assert.equal(await page.locator(".search-result").first().innerText(), target, query);
   }
 });
 
@@ -198,16 +329,33 @@ test("case studies open in the current tab at the correct project", async t => {
     ["InfraMind", "/case-studies/inframind"],
     ["RayNote", "/case-studies/raynote"],
   ]) {
+    if (title === "FileStore") {
+      await page.keyboard.press("Control+k");
+      await page.getByRole("searchbox").fill("Lighthouse");
+      await page.keyboard.press("Enter");
+      await page.waitForURL("**/#projects");
+    }
+    const returnUrl = page.url();
     const project = page.locator(".project-entry").filter({ has: page.getByText(title, { exact: true }) });
     await project.locator("summary").click();
-    await project.locator('.project-links a[href^="/case-studies/"]').click();
+    const study = project.locator('.project-links a[href^="/case-studies/"]');
+    await study.evaluate(link => link.scrollIntoView({ block: "center" }));
+    await study.click();
     await page.waitForURL(baseURL + path);
     await page.locator("main h1").waitFor();
     assert.equal(await page.locator('main section a[target="_blank"]:not(.section-heading a)').count(), 0);
     assert.equal(page.context().pages().length, 1);
     await page.goBack();
-    await page.waitForURL(baseURL + "/");
+    await page.waitForURL(returnUrl);
+    await page.waitForFunction(name => {
+      const summary = document.querySelector(".project[open] summary:focus");
+      if (summary?.querySelector(".project-title")?.textContent !== name) return false;
+      const { top, bottom } = summary.getBoundingClientRect();
+      return top >= document.querySelector(".portfolio-header").getBoundingClientRect().bottom && bottom <= innerHeight;
+    }, title);
   }
+  await page.reload();
+  assert.equal(await page.locator(".project[open]").count(), 0);
 });
 
 test("InfraMind separates staging results from the local typing benchmark and links the evidence", async t => {
@@ -231,6 +379,62 @@ test("InfraMind separates staging results from the local typing benchmark and li
   await page.locator('main a[href="/#projects"]').click();
   await page.waitForURL(baseURL + "/#projects");
   assert.equal(page.context().pages().length, 1);
+});
+
+test("Back from Resources restores the current position after a case study", async t => {
+  const page = await open(t);
+  const entry = page.locator(".project-entry").last();
+  await entry.locator("summary").click();
+  await entry.locator(".project-links a").last().click();
+  await page.waitForURL("**/case-studies/**");
+  await page.goBack();
+  await entry.locator("details[open]").waitFor();
+  const browse = page.locator(".resources-browse");
+  for (const selector of [".resources-browse", '.portfolio-nav a[href="/resources"]']) {
+    await browse.evaluate(el => el.scrollIntoView({ block: "center" }));
+    await page.locator(selector).click();
+    await page.waitForURL("**/resources");
+    await page.locator(".resources-index").waitFor();
+    await page.goBack();
+    await page.locator(selector + ":focus").waitFor();
+    await page.waitForFunction(() => {
+      const button = document.querySelector(".resources-browse");
+      if (!button || !document.querySelector(".project[open]")) return false;
+      const rect = button.getBoundingClientRect();
+      return rect.top >= document.querySelector(".portfolio-header").getBoundingClientRect().bottom && rect.bottom <= innerHeight;
+    });
+  }
+});
+
+test("Back from Resources via search restores open cards, scroll and focus", async t => {
+  const page = await open(t);
+  await page.locator('.portfolio-nav a[href="#projects"]').click();
+  await page.locator(".project-summary").first().click();
+  await page.locator(".project-summary").last().click();
+  const position = await page.locator(".resources-browse").evaluate(link => {
+    link.scrollIntoView({ block: "center" });
+    return window.scrollY;
+  });
+  await page.keyboard.press("Control+k");
+  await page.getByRole("searchbox").fill("resources");
+  await page.keyboard.press("Enter");
+  await page.locator(".resources-index").waitFor();
+  await page.goBack();
+  await page.waitForURL("**/#projects");
+  await page.locator(".search-trigger:focus").waitFor();
+  assert.equal(await page.locator(".project[open]").count(), 2);
+  assert.ok(Math.abs(await page.evaluate(() => scrollY) - position) < 2);
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  // Filtering remounts result links. It must not replay the previous Back action.
+  await page.locator(".project-summary").last().click();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("searchbox").fill("res");
+  await page.locator('.search-result[href="/resources"]').waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator(".search-dialog").waitFor({ state: "hidden" });
+  assert.equal(await page.locator(".project[open]").count(), 1);
+  await page.reload();
+  assert.equal(await page.locator(".project[open]").count(), 0);
 });
 
 test("Browse resources and reading links stay in the current tab", async t => {
@@ -283,6 +487,41 @@ test("sitemap entries have matching canonical URLs and a usable social preview",
   }
 });
 
+test("resume opens separately and serves the current PDF", async t => {
+  const page = await open(t);
+  const pdf = await readFile("public/resume2.pdf");
+  const view = page.locator(".profile-resume a[target='_blank']");
+  // Engines without a PDF viewer may download the popup response before it commits.
+  const [popup, response] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.context().waitForEvent("response", {
+      predicate: res => res.url() === baseURL + "/resume2.pdf" && res.request().isNavigationRequest(),
+      timeout: 8000,
+    }),
+    view.click(),
+  ]);
+  assert.equal(page.url(), baseURL + "/");
+  assert.equal(response.status(), 200);
+  assert.equal(response.headers()["content-type"], "application/pdf");
+  assert.doesNotMatch(response.headers()["content-disposition"] ?? "", /^attachment/i);
+  if (engine === chromium && process.env.PLAYWRIGHT_CHANNEL === "chrome") {
+    await popup.waitForURL(response.url(), { timeout: 8000 });
+  }
+  assert.deepEqual(await (await page.request.get(response.url())).body(), pdf);
+  assert.deepEqual(await (await page.request.get("/resume.pdf")).body(), pdf);
+});
+
+test("both download actions return the current PDF with the requested filename", async t => {
+  const page = await open(t);
+  const pdf = await readFile("public/resume2.pdf");
+  for (const selector of [".profile-resume", ".search-dialog"]) {
+    if (selector === ".search-dialog") await page.getByRole("button", { name: /Search portfolio/ }).click();
+    const [download] = await Promise.all([page.waitForEvent("download"), page.locator(selector + " a[download]").click()]);
+    assert.equal(download.suggestedFilename(), "Rashmi's Resume.pdf");
+    assert.deepEqual(await readFile(await download.path()), pdf);
+  }
+});
+
 test("calendar dates, keyboard navigation and mobile month picker", async t => {
   const page = await open(t);
   await page.waitForLoadState("networkidle");
@@ -304,6 +543,78 @@ test("calendar dates, keyboard navigation and mobile month picker", async t => {
   await page.locator(".activity-calendar-dialog").waitFor({ state: "hidden" });
 });
 
+test("short landscape calendars keep the focused date visible without scrolling the page", async t => {
+  // August 2026 ends on the sixth calendar row.
+  const days = Array.from({ length: 366 }, (_, index) => ({
+    date: new Date(Date.UTC(2025, 7, 31 + index)).toISOString().slice(0, 10),
+    contributions: 0, level: 0, commits: 0,
+  }));
+  const page = await open(t, "/", 640, {
+    beforeNavigate: p => p.route("**/api/github-activity", route => route.fulfill({ json: days })),
+  });
+  await page.setViewportSize({ width: 640, height: 250 });
+  const trigger = page.locator('.activity-date-trigger:has(time[datetime="2026-08-31"])');
+  await trigger.evaluate(el => el.scrollIntoView({ block: "center" }));
+  const start = await page.evaluate(() => scrollY);
+  await trigger.click();
+  const panel = page.locator(".activity-calendar-dialog");
+  const focused = panel.locator(".activity-calendar-date:focus");
+  for (const key of ["ArrowUp", "ArrowDown", "PageUp", "PageDown"]) {
+    await page.keyboard.press(key);
+    const date = await focused.boundingBox();
+    const bounds = await panel.boundingBox();
+    assert.ok(date.y >= bounds.y && date.y + date.height <= bounds.y + bounds.height, key);
+  }
+  await page.keyboard.press("Escape");
+  await page.locator("html[data-activity-calendar-open]").waitFor({ state: "detached" });
+  assert.equal(await page.evaluate(() => scrollY), start);
+});
+
+test("tapping a contribution updates its summary without covering it", async t => {
+  const page = await open(t, "/", 390, { hasTouch: true });
+  await page.waitForLoadState("networkidle");
+  const selected = page.locator(".calendar-day[data-selected]");
+  const last = Number(await selected.getAttribute("data-day"));
+  const sunday = page.locator(`[data-day="${last - last % 7 - 7}"]`);
+  const date = page.locator(".activity-date-result time");
+  const start = await date.getAttribute("datetime");
+  await sunday.tap();
+  assert.notEqual(await date.getAttribute("datetime"), start);
+  assert.equal(await page.locator(".activity-tooltip").count(), 0);
+  await selected.press("ArrowLeft");
+  await page.locator(".activity-tooltip").waitFor();
+});
+
+test("rotating the viewport keeps the GitHub selection and picker in view", async t => {
+  const page = await open(t);
+  await page.waitForLoadState("networkidle");
+  const portrait = { width: 390, height: 844 };
+  const landscape = { width: 844, height: 390 };
+  const trigger = page.locator(".activity-date-trigger");
+  await trigger.evaluate(button => button.scrollIntoView({ block: "center" }));
+  for (let rotation = 0; rotation < 3; rotation++) {
+    await page.setViewportSize(landscape);
+    await page.waitForFunction(() => document.querySelector(".contribution-calendar").clientWidth > 600);
+    await page.setViewportSize(portrait);
+    await page.waitForFunction(() => {
+      const grid = document.querySelector(".contribution-calendar");
+      const { left, right } = grid.querySelector("[data-selected]").getBoundingClientRect();
+      const box = grid.getBoundingClientRect();
+      return innerWidth === 390 && left >= box.left && right <= box.right;
+    });
+  }
+  for (const size of [landscape, portrait]) {
+    await trigger.click();
+    await page.setViewportSize(size);
+    await page.locator(".activity-calendar-close").click();
+    await page.waitForFunction(() => {
+      const { top, bottom } = document.querySelector(".activity-date-trigger").getBoundingClientRect();
+      return !document.querySelector("dialog[open]") &&
+        top >= document.querySelector(".portfolio-header").getBoundingClientRect().bottom && bottom <= innerHeight;
+    });
+  }
+});
+
 test("a delayed activity refresh preserves the selected date and open month", { timeout: 30000 }, async t => {
   const snapshot = require("../src/data/github-contributions.json");
   const days = snapshot.weeks.flat().map(([contributions, level], i) => ({
@@ -311,8 +622,9 @@ test("a delayed activity refresh preserves the selected date and open month", { 
     contributions, level, commits: null,
   }));
   const pending = Promise.withResolvers();
-  const page = await open(t, "/", 390, p =>
-    p.route("**/api/github-activity", route => pending.resolve(route)));
+  const page = await open(t, "/", 390, {
+    beforeNavigate: p => p.route("**/api/github-activity", route => pending.resolve(route)),
+  });
   const request = await pending.promise;
   await page.getByRole("button", { name: "Previous day" }).click();
   const selected = page.locator(".activity-date-result time");
@@ -322,11 +634,235 @@ test("a delayed activity refresh preserves the selected date and open month", { 
   const focused = page.locator(".activity-calendar-date:focus");
   const focusedDate = async () => (await focused.getAttribute("aria-label")).split(", ").slice(0, -1).join(", ");
   const day = await focusedDate();
+  const summary = page.locator(".activity-summary");
+  const summaryHeight = (await summary.boundingBox()).height;
   await request.fulfill({ json: days });
-  await page.locator(".activity-summary").filter({ hasText: "Saved snapshot" }).waitFor({ state: "hidden" });
+  await summary.filter({ hasText: "Saved snapshot" }).waitFor({ state: "hidden" });
+  assert.equal((await summary.boundingBox()).height, summaryHeight);
   assert.ok(await page.locator(".activity-calendar-dialog").isVisible());
   assert.equal(await selected.getAttribute("datetime"), original);
   assert.equal(await focusedDate(), day);
   await page.getByRole("button", { name: "Latest date" }).click();
   assert.equal(await selected.getAttribute("datetime"), days.at(-1).date);
+});
+
+test("Back unlocks the calendar and restores the previous section", async t => {
+  const page = await open(t);
+  await page.locator('.portfolio-nav a[href="#projects"]').click();
+  await page.waitForURL("**/#projects");
+  await page.keyboard.press("Control+k");
+  await page.getByRole("searchbox").fill("activity");
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/#activity");
+  await page.locator(".activity-date-trigger").click();
+  await page.locator(".activity-calendar-dialog[open]").waitFor();
+  await page.goBack();
+  await page.waitForURL("**/#projects");
+  await page.waitForFunction(() => {
+    const top = document.querySelector("#projects").getBoundingClientRect().top;
+    return !document.querySelector("dialog[open], html[data-activity-calendar-open]") &&
+      top >= document.querySelector(".portfolio-header").getBoundingClientRect().bottom && top < innerHeight;
+  });
+});
+
+test("rapid calendar reopen ignores the previous queued close", async t => {
+  const page = await open(t);
+  await page.locator(".activity-date-trigger").click();
+  await page.evaluate(() => {
+    document.querySelector(".activity-calendar-dialog").close();
+    document.querySelector(".activity-date-trigger").click();
+  });
+  await page.keyboard.press("PageUp");
+  await page.locator(".activity-calendar-grid:not([inert]) button:focus").waitFor();
+  assert.equal(await page.locator("html[data-activity-calendar-open]").count(), 1);
+});
+
+test("activity tooltip remains readable beneath the sticky header", async t => {
+  const page = await open(t, "/", 1280);
+  const cell = page.locator('button.calendar-day[data-day="0"]');
+  await cell.evaluate(el => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 100, behavior: "instant" }));
+  await cell.hover();
+  const tip = await page.locator(".activity-tooltip").boundingBox();
+  const header = await page.locator(".portfolio-header").boundingBox();
+  assert.ok(tip.y >= header.y + header.height);
+});
+
+test("malformed activity data leaves the saved calendar usable", async t => {
+  const page = await open(t, "/", 390, {
+    beforeNavigate: p => p.route("**/api/github-activity", route => route.fulfill({ json: [{ error: "unavailable" }] })),
+  });
+  await page.waitForLoadState("networkidle");
+  await page.locator(".activity-date-trigger").click();
+  assert.ok(await page.locator(".activity-calendar-date:focus").isVisible());
+  assert.match(await page.locator(".activity-summary").innerText(), /Saved snapshot/);
+});
+
+for (const picker of [false, true]) {
+  test(`rolling activity preserves keyboard focus when the oldest week expires in the ${picker ? "picker" : "grid"}`, async t => {
+    const snapshot = require("../src/data/github-contributions.json");
+    const days = snapshot.weeks.flat().map(([contributions, level], i) => ({
+      date: new Date(Date.parse(snapshot.start) + (i + 7) * 86400000).toISOString().slice(0, 10),
+      contributions, level, commits: null,
+    }));
+    const pending = Promise.withResolvers();
+    const page = await open(t, "/", 390, {
+      beforeNavigate: p => p.route("**/api/github-activity", route => pending.resolve(route)),
+    });
+    const request = await pending.promise;
+    await page.locator("button.calendar-day[data-selected]").press("Home");
+    if (picker) await page.locator(".activity-date-trigger").click();
+    await request.fulfill({ json: days });
+    await page.locator(".activity-summary").filter({ hasText: "Saved snapshot" }).waitFor({ state: "hidden" });
+    const attr = picker ? "data-picker-day" : "data-day";
+    const focus = page.locator("button[" + attr + "]:focus");
+    assert.equal(await focus.getAttribute(attr), "0");
+    await page.keyboard.press(picker ? "ArrowRight" : "ArrowDown");
+    assert.equal(await focus.getAttribute(attr), "1");
+  });
+}
+
+test("Back closes open search and Forward restores the destination for keyboard navigation", async t => {
+  const page = await open(t);
+  for (const section of ["projects", "contact"]) {
+    await page.keyboard.press("Control+k");
+    await page.getByRole("searchbox").fill(section);
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/#" + section);
+  }
+  await page.keyboard.press("Control+k");
+  await page.getByRole("searchbox").fill("tech");
+  await page.goBack();
+  await page.waitForURL("**/#projects");
+  await page.locator(".search-dialog").waitFor({ state: "hidden" });
+  await page.goForward();
+  await page.waitForURL("**/#contact");
+  await page.locator("#contact:focus").waitFor();
+  await page.keyboard.press(tabKey);
+  assert.equal(await page.locator(":focus").evaluate(el => el.closest("section")?.id), "contact");
+});
+
+test("Forward and Back respect project changes after returning from a case study", async t => {
+  const page = await open(t);
+  const entry = page.locator(".project-entry").last();
+  await entry.locator("summary").click();
+  await entry.locator(".project-links a").last().click();
+  await page.waitForURL("**/case-studies/**");
+  await page.goBack();
+  await entry.locator("details[open] summary:focus").waitFor();
+  await entry.locator("summary").click();
+  await page.goForward();
+  await page.waitForURL("**/case-studies/**");
+  await page.goBack();
+  await entry.locator("summary:focus").waitFor();
+  assert.equal(await page.locator(".project[open]").count(), 0);
+});
+
+test("contact copy handles denied access, retry and the correct email and phone values", async t => {
+  const page = await open(t);
+  await page.evaluate(() => {
+    window.copiedValues = [];
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async writeText(value) {
+          if (!window.allowCopy) throw new Error("Permission denied");
+          window.copiedValues.push(value);
+        },
+      },
+    });
+  });
+  const methods = page.locator(".contact-method");
+  await methods.first().locator("button").click();
+  await methods.first().locator(".contact-copy-message").waitFor();
+  await page.evaluate(() => { window.allowCopy = true; });
+  const expected = [];
+  for (const row of await methods.all()) {
+    expected.push((await row.locator("a").getAttribute("href")).split(":")[1]);
+    await row.locator("button").click();
+    await row.getByRole("button", { name: /^Copied/ }).waitFor();
+  }
+  assert.equal(await page.locator(".contact-copy-message").count(), 0);
+  assert.deepEqual(await page.evaluate(() => window.copiedValues), expected);
+});
+
+test("invalid saved visitor data recovers and refreshing only reads the counter", async t => {
+  const requests = [];
+  const page = await open(t, "/", 390, {
+    beforeNavigate: async p => {
+      await p.addInitScript(() => {
+        if (!localStorage.getItem("portfolio-visitor")) localStorage.setItem("portfolio-visitor", "invalid");
+      });
+      await p.route("**/api/views", route => {
+        const req = route.request();
+        const id = req.headers()["idempotency-key"];
+        requests.push(req.method());
+        if (req.method() === "POST" && !/^[0-9a-f-]{36}$/.test(id)) return route.fulfill({ status: 400 });
+        return route.fulfill({ json: { views: 1234 } });
+      });
+    },
+  });
+  const counter = page.locator(".portfolio-views");
+  await counter.filter({ hasText: "1,234 views" }).waitFor();
+  await page.reload();
+  await counter.filter({ hasText: "1,234 views" }).waitFor();
+  assert.deepEqual(requests, ["POST", "GET"]);
+});
+
+test("a malformed counter response cannot claim a successful visit", async t => {
+  const requests = [];
+  const page = await open(t, "/", 390, {
+    beforeNavigate: p => p.route("**/api/views", route => {
+      requests.push(route.request().method());
+      return route.fulfill({ json: requests.length === 1 ? {} : { views: 1 } });
+    }),
+  });
+  await page.waitForLoadState("networkidle");
+  assert.equal(await page.evaluate(() => localStorage.getItem("portfolio-visitor-recorded")), null);
+  assert.doesNotMatch(await page.locator(".portfolio-views").innerText(), /NaN/);
+  await page.reload();
+  await page.locator(".portfolio-views").filter({ hasText: "1 view" }).waitFor();
+  assert.deepEqual(requests, ["POST", "POST"]);
+});
+
+test("date picker advances once per wheel gesture and follows swipe direction", async t => {
+  const page = await open(t);
+  const trigger = page.locator(".activity-date-trigger");
+  await trigger.evaluate(el => el.scrollIntoView({ block: "center" }));
+  const start = await page.evaluate(() => scrollY);
+  await trigger.click();
+  const dialog = page.locator(".activity-calendar-dialog");
+  const month = page.locator(".activity-calendar-header span");
+  const initial = await month.innerText();
+  const wheel = (x, y) => dialog.evaluate((panel, [dx, dy]) => {
+    for (let i = 0; i < 5; i++) panel.dispatchEvent(new WheelEvent("wheel", {
+      bubbles: true, cancelable: true, deltaX: dx, deltaY: dy,
+    }));
+  }, [x, y]);
+  const swipe = distance => dialog.evaluate((panel, offset) => {
+    const box = panel.getBoundingClientRect();
+    for (const [type, delta] of [["pointerdown", 0], ["pointerup", offset]]) {
+      panel.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerType: "touch", pointerId: 1, isPrimary: true,
+        clientX: box.left + 100 + delta, clientY: box.top + 130,
+      }));
+    }
+  }, distance);
+  await wheel(-80, 0);
+  const previous = await month.innerText();
+  assert.notEqual(previous, initial);
+  await page.waitForTimeout(260); // a second wheel gesture after the trackpad settles
+  await wheel(-80, 0);
+  const earlier = await month.innerText();
+  assert.notEqual(earlier, previous);
+  await wheel(0, 120);
+  assert.equal(await month.innerText(), earlier);
+  await swipe(-72);
+  assert.equal(await month.innerText(), previous);
+  await swipe(72);
+  assert.equal(await month.innerText(), earlier);
+  await swipe(-72);
+  await swipe(-72);
+  assert.equal(await month.innerText(), initial);
+  await page.keyboard.press("Escape");
+  await page.locator("html[data-activity-calendar-open]").waitFor({ state: "detached" });
+  assert.equal(await page.evaluate(() => scrollY), start);
 });

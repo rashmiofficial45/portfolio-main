@@ -118,6 +118,7 @@ export const resourceGroups: ResourceGroup[] = [
   },
 ];
 
+/** Set featuredOrder to include a resource on the homepage independently of its position in the library. */
 export const featuredResources = resourceGroups
   .flatMap(group => group.items)
   .filter(resource => resource.featuredOrder !== undefined)

@@ -15,6 +15,7 @@ export default function CopyContactButton({ label, value }: CopyContactButtonPro
   useEffect(() => () => clearTimeout(resetTimer.current), []);
 
   async function copyValue() {
+    // A previous success timer could otherwise clear the next attempt’s feedback.
     clearTimeout(resetTimer.current);
 
     try {

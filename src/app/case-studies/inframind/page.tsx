@@ -6,6 +6,7 @@ import { infraMindDemo, infraMindPath, infraMindRepository, infraMindStudy } fro
 import { pageMetadata } from "@/lib/page-metadata";
 import styles from "../lighthouse/performance-study.module.css";
 
+// Pin implementation links to the revisions discussed here so later releases cannot change the evidence.
 const serverBuild = `${infraMindRepository}/blob/bd722ac52f9ca2ad514e3708dbeb35456c9311c1`;
 const chatCommit = "950b23269ff52294b1123de6dc89aa5268d76255";
 const { questions, calculations, followUps, regression, example, typing } = infraMindStudy;

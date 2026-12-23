@@ -10,26 +10,45 @@ import type { PortfolioSectionProps } from "@/components/PortfolioSection";
 import ProjectsSection from "@/components/Projects";
 import { FeaturedResources } from "@/components/ResourceList";
 import SkillsSection from "@/components/SkillSection";
-import { certificationGroups } from "@/data/certifications";
+import { certificationCount } from "@/data/certifications";
 import { githubProfileUrl } from "@/data/profile";
 import { projects } from "@/data/projects";
 import { resourcesPath } from "@/data/resources";
 import { skillGroups } from "@/data/skills";
 import { getSavedGitHubActivity } from "@/lib/github-activity";
 
-const certificationCount = certificationGroups.reduce(
-  (total, group) => total + group.certifications.length,
-  0,
-);
-
 type SectionEntry = Omit<PortfolioSectionProps, "children"> & {
+  /** Body below the shared heading. Use a fragment to stack multiple components here. */
   content: ReactNode;
+  /** Icon beside the command in search. The page heading stays text-only by default. */
   icon: LucideIcon;
+  /** Extra search terms such as abbreviations and alternate names. */
   keywords?: string;
+  /** Opt into the header links. Search includes every section automatically. */
   showInNav?: boolean;
+  /** Override the default #id destination in both navigation and search, as Resources does. */
   href?: string;
 };
 
+/**
+ * Add homepage sections here. The first entry follows the hero and the last precedes the footer.
+ * Insert a new object between the two sections you want it to appear between.
+ * Keep IDs unique and stable so existing bookmarks still work.
+ *
+ * @example
+ * Import WritingSection from "@/components/WritingSection" and NotebookPen from "lucide-react".
+ * Insert this entry immediately before Contact to put Writing below Resources.
+ * ```tsx
+ * {
+ *   id: "writing",
+ *   title: "Writing",
+ *   content: <WritingSection />,
+ *   icon: NotebookPen,
+ *   keywords: "articles blog",
+ * },
+ * ```
+ * See README.md under "Add or reorder sections" for page, card and toolbar placement.
+ */
 export const sections: SectionEntry[] = [
   {
     id: "about",
@@ -45,7 +64,7 @@ export const sections: SectionEntry[] = [
     title: "Projects",
     content: <ProjectsSection />,
     icon: FolderOpen,
-    keywords: `work apps portfolio case study case studies document comparison rag citations guest demo file storage lms macos notes ${projects.map(project => project.title).join(" ")}`,
+    keywords: `work apps portfolio case study case studies document comparison rag citations guest demo file storage lms macos notes ${projects.flatMap(project => [project.title, project.evidence?.label]).join(" ")}`,
     showInNav: true,
     headingSuffix: <> <span className="section-count" aria-hidden="true">({projects.length})</span></>,
     note: { text: "What I built", side: "right" },
@@ -64,7 +83,7 @@ export const sections: SectionEntry[] = [
     title: "Tech stack",
     content: <SkillsSection />,
     icon: Code2,
-    keywords: `skills technologies frameworks languages frontend backend infrastructure nextjs testing ${skillGroups.flatMap(group => group.skills.map(skill => skill.label)).join(" ")}`,
+    keywords: `skills technologies frameworks languages frontend backend infrastructure testing ${skillGroups.flatMap(group => group.skills.map(skill => skill.label)).join(" ")}`,
     note: { text: "Tools I use", side: "right" },
   },
   {

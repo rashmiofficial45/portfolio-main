@@ -1,7 +1,8 @@
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import HomePageLink from "@/components/HomePageLink";
 import { featuredResources, resourcesPath, type Resource } from "@/data/resources";
 
+/** The homepage preview shares titles and destinations with the library but omits the longer descriptions. */
 export default function ResourceList({
   items,
   preview = false,
@@ -27,13 +28,14 @@ export default function ResourceList({
   );
 }
 
+/** Add homepage-only controls here. ResourceList above also renders on the full library page. */
 export function FeaturedResources() {
   return (
     <>
       <ResourceList items={featuredResources} preview />
-      <Link className="resources-browse" href={resourcesPath}>
+      <HomePageLink returnTo="browse" className="resources-browse" href={resourcesPath}>
         Browse resources <ArrowRight size={14} aria-hidden="true" />
-      </Link>
+      </HomePageLink>
     </>
   );
 }

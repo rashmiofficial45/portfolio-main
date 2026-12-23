@@ -1,8 +1,10 @@
 # Rashmi Ranjan Parija’s portfolio
 
-[Visit the portfolio](https://www.rashmiranjanparija.in/) · [Performance case studies](https://www.rashmiranjanparija.in/case-studies/lighthouse) · [RayNote search study](https://www.rashmiranjanparija.in/case-studies/raynote) · [Reading list](https://www.rashmiranjanparija.in/resources)
+[Visit the portfolio](https://www.rashmiranjanparija.in/) · [InfraMind PDF evaluation](https://www.rashmiranjanparija.in/case-studies/inframind) · [Performance case studies](https://www.rashmiranjanparija.in/case-studies/lighthouse) · [RayNote search study](https://www.rashmiranjanparija.in/case-studies/raynote) · [Reading list](https://www.rashmiranjanparija.in/resources)
 
 I built this portfolio in Next.js and TypeScript so visitors can try my projects, inspect the code and see how I measured performance. Press `⌘ K` or `Ctrl K` to jump to a section. Search for `te` to see how a title match like **Tech stack** ranks ahead of a keyword match.
+
+[Portfolio checks](.github/workflows/quality.yml) cover dependency audits, lint, TypeScript, automated tests and the production bundle. [Browser regressions](tests/portfolio.test.cjs) exercise keyboard navigation, project disclosures, benchmark visibility and certificate expansion.
 
 ## Case study · Counting a visit once across refreshes
 
@@ -12,7 +14,7 @@ Refreshing a tab should leave the visit count unchanged. I give each browser pro
 
 **Measurement.** Across [six local Lighthouse 13.7 runs](docs/local-lighthouse.json) on a production build of the homepage, median Largest Contentful Paint was **904 ms on mobile** and **245 ms on desktop**, with zero layout shift in all six runs. These lab results cover a working copy based on `7f929b3` and include changes beyond that revision. They do not measure the hosted counter’s latency.
 
-**Tests.** Run `node --experimental-strip-types --test tests/views.test.mjs` with Node 22.13 or later. Four [route tests](tests/views.test.mjs) use temporary SQLite storage and a mocked upstream to exercise deduplication, rejection, forwarding and failure behavior.
+**Tests.** Run `node --experimental-strip-types --test tests/*.test.mjs` with Node 22.13 or later. The [route tests](tests/views.test.mjs) use temporary SQLite storage and a mocked upstream to exercise deduplication, rejection, forwarding and failure behavior. The [GitHub activity tests](tests/github-activity.test.mjs) cover calendar parsing and commit counts across pages.
 
 ## Data flow
 
@@ -46,7 +48,7 @@ Open the [local preview](http://localhost:3000). Run `pnpm check` for ESLint and
 
 Run `pnpm exec playwright install chromium` once, then `pnpm build` and `pnpm start`. In a second terminal, run `pnpm test`. To use an existing Chrome installation, skip the Chromium install and run `PLAYWRIGHT_CHANNEL=chrome pnpm test`. The tests use `127.0.0.1:3000` by default. Set the same `PORT` in both terminals to use another port.
 
-The suite checks all four pages at seven widths, runs axe accessibility checks and exercises search, keyboard navigation, themes and calendar controls. It intercepts the view counter so the tests do not add visits.
+The suite checks all five pages at eight widths, runs axe accessibility checks and exercises search, keyboard navigation, themes, calendar controls and résumé links. It intercepts the view counter so the tests do not add visits.
 
 ## Edit the portfolio
 
@@ -61,7 +63,7 @@ The suite checks all four pages at seven widths, runs axe accessibility checks a
 | Name, headline, location, resume, contact details, and social links | [`src/data/profile.ts`](src/data/profile.ts) |
 | About copy | [`src/components/AboutSection.tsx`](src/components/AboutSection.tsx) |
 
-Copy an existing entry in a data file and update its fields. For a new certification badge, put the WebP in `public/certification-badges` and set `artwork` to its filename without `.webp`. Set `issuerLogo: true` if the artwork is a wide issuer logo.
+Copy an existing entry in a data file and update its fields. For a new certification badge, put the WebP in `public/certification-badges` and set `artwork` to its filename without `.webp`. Set `issuerLogo: true` if the artwork is a wide issuer logo. Set `featured: true` for credentials that appear before “View all”. The total uses the full list. Project order follows the data array. Keep the visible `result` tied to an evidence field and include its measurement environment.
 
 To add a resource, add an item to a group in `src/data/resources.ts`. To add a category such as Writing later, give it a unique `id`, title, and items. The topic links and page sections use the same list.
 Set `featuredOrder` on an item to include it in the homepage preview.
@@ -70,21 +72,66 @@ Set `highlighted: true` on a skill to emphasize its badge. Put the icon, link, a
 
 ### Add or reorder sections
 
-Edit the `sections` array in [`src/app/sections.tsx`](src/app/sections.tsx). Its order controls the page, the top navigation, and search. Every entry appears in search. Add `showInNav: true` to include it in the top navigation.
+Start in [the homepage section list](src/app/sections.tsx). Each entry renders once, in array order. The hero comes first and the footer comes last.
 
-For a new section, import an icon from `lucide-react` and add an entry to the array.
+| Where it should appear | Where to put it |
+| --- | --- |
+| A new titled section between two existing sections | Insert an entry between their objects in [sections.tsx](src/app/sections.tsx). |
+| Inside one section, under its existing heading | Find its `content` component in the section list. Add your component inside it, or group both in a fragment as shown below. |
+| Beside a section title | Set `headingSuffix` for an inline count or `headingAction` for a link or button. The optional `note` adds a handwritten annotation. |
+| Above the hero or between the hero and About | Insert JSX before or after `<HeroSection />` in [page.tsx](src/app/page.tsx). |
+| Inside each project card | Use [Projects.tsx](src/components/Projects.tsx). Place visible text in `project-heading`, expanded content in `project-details`, and supporting links in `project-links`. |
+| Once below all projects | Add a sibling after `<ProjectsSection />` in the entry’s `content`. Keep it outside the project loop. |
+| In the header beside search and theme | Insert a control in [PortfolioControls.tsx](src/components/PortfolioControls.tsx). For a section link, set `showInNav` instead. |
+| On every page, just above the footer | Insert JSX after `{children}` inside `main` in [PortfolioLayout.tsx](src/components/PortfolioLayout.tsx). For footer content, edit [Footer.tsx](src/components/Footer.tsx). |
+| On a separate page | Follow [the Resources page](src/app/resources/page.tsx). Create `src/app/writing/page.tsx` for `/writing`, set `currentPage`, add metadata and register the public path in [sitemap.ts](src/app/sitemap.ts). |
+
+#### Example — add Writing between Resources and Contact
+
+1. Create `src/components/WritingSection.tsx`. The shared wrapper supplies the heading, divider and spacing.
+
+```tsx
+export default function WritingSection() {
+  return <p>Technical articles and engineering notes.</p>;
+}
+```
+
+2. Import the component in [sections.tsx](src/app/sections.tsx) and add `NotebookPen` to the existing `lucide-react` import.
+
+```tsx
+import WritingSection from "@/components/WritingSection";
+```
+
+3. Insert this object immediately before the entry with `id: "contact"`.
 
 ```tsx
 {
   id: "writing",
   title: "Writing",
-  content: <p>Technical articles and notes.</p>,
+  content: <WritingSection />,
   icon: NotebookPen,
   keywords: "articles blog",
 },
 ```
 
-Use a unique `id` for the section’s link. You can pass any JSX to `content`, including a new component from `src/components`. The shared section layout provides the heading, divider, and spacing. For a handwritten margin note, add `note: { text: "Read more", side: "right" }` to the entry. To add a block inside an existing section, render it in that section’s content component alongside the current content.
+Writing now appears at `/#writing` and in command search. Add `showInNav: true` for a header link. Set `href: "/writing"` only if you have created that page and want both search and navigation to open it. The homepage still renders the section body.
+
+#### Example — add a block inside About
+
+Import your new component in [sections.tsx](src/app/sections.tsx). Replace only the About entry’s `content` field with the following JSX. The new block appears after the About text and before the Projects divider, with no extra heading or search entry.
+
+```tsx
+content: (
+  <>
+    <AboutSection />
+    <WritingSection />
+  </>
+),
+```
+
+Keep static content in server components. For a widget that needs state, event handlers or browser APIs, put `"use client"` at the top of the widget file. The section list imports server-side activity data and must stay on the server.
+
+For custom styles, use a CSS module next to the component or set the entry’s `className` and scope its rules in [portfolio.css](src/app/portfolio.css). Reuse the theme variables. Check both themes, narrow screens, keyboard focus and command search before shipping.
 
 ### GitHub activity
 

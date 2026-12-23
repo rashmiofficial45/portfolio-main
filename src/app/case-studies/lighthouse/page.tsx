@@ -24,6 +24,7 @@ function seconds(milliseconds: number) {
   return `${(milliseconds / 1000).toFixed(2)} s`;
 }
 
+/** The score and LCP medians are independent and can come from different runs. */
 function BenchmarkTable({ rows }: { rows: readonly BenchmarkRow[] }) {
   return (
     <table className={styles.table}>
@@ -71,7 +72,13 @@ export default function LighthouseCaseStudiesPage() {
             ] as const).map(([stage, score, image]) => (
               <figure key={stage}>
                 <a href={`/case-studies/lighthouse/${image}`} aria-label={`Open ${stage.toLowerCase()} Lighthouse screenshot at full size`}>
-                  <Image src={`/case-studies/lighthouse/${image}`} alt={`Lighthouse report with Performance ${score} and Accessibility, Best Practices, and SEO all at 100`} width={1008} height={188} sizes="(max-width: 570px) 90vw, 350px" />
+                  <Image
+                    src={`/case-studies/lighthouse/${image}`}
+                    alt={`Lighthouse report with Performance ${score} and Accessibility, Best Practices, and SEO all at 100`}
+                    width={1008}
+                    height={188}
+                    unoptimized
+                  />
                 </a>
                 <figcaption><strong>{stage}</strong> · Mobile homepage, median-score run</figcaption>
               </figure>
@@ -89,6 +96,8 @@ export default function LighthouseCaseStudiesPage() {
               <li><strong>Deferred lesson media.</strong> I rendered the lesson notes on the server, loaded the video player on Play, and lazy-loaded Loom embeds. This shifts player setup to the first click. The public-page audits below did not measure playback delay.</li>
             </ol>
           </div>
+          <p><strong>Can a payment grant access twice?</strong> I separated the public lesson preview from enrollment. I tested duplicate paid events, failed payments and invalid signatures using simulated Stripe events. A repeated paid event grants one enrollment. Failed payments and invalid signatures leave the classroom locked.</p>
+          <p className={styles.note}>These checks cover local fulfillment logic. Completing checkout in a hosted browser and receiving a real sandbox webhook are separate checks.</p>
           <BenchmarkTable rows={wehubBenchmark} />
           <p className={styles.note}>Three signed-out navigations per page and device, before and after on Dec 5, 2026. I used fresh Chrome profiles and the same Lighthouse 13.7 simulated presets. The sample course comparison uses the same course URL in both sets. Mobile homepage Performance ranged from 50–89 before and 99–100 after.</p>
           <details className={styles.details}>
@@ -137,7 +146,7 @@ export default function LighthouseCaseStudiesPage() {
             </ol>
           </div>
           <p><strong>Live updates and access.</strong> I opened three independent browser sessions against a local Convex backend. An admin saw the owner upload a CSV and move it to Trash without refreshing. When the admin restored it, the file reappeared in the owner’s open tab. Both could download the original bytes again. A user in another workspace never saw the file and received a 404 on direct requests.</p>
-          <p className={styles.note}>This test used a local sign-in service and disposable accounts. It exercised the dashboard, subscriptions and storage. Hosted Clerk sign-in and membership webhooks were outside the test.</p>
+          <p className={styles.note}>I used synthetic identities with the real dashboard components and a local Convex service. I checked that all three sessions lost download access while the file was in Trash. This isolated test bypassed hosted Clerk, membership webhooks and the Next.js proxy.</p>
           <a className={styles.source} href="https://github.com/rashmiofficial45/file-storage-app/blob/4a31bc093fa26acf79f7c2d27a29a3dbf8cb224f/tests/convex/files.test.ts">Related Convex unit tests <ArrowRight size={14} aria-hidden="true" /></a>
           <BenchmarkTable rows={fileStoreBenchmark} />
           <p className={styles.note}>Three cold-cache runs per page and device with Lighthouse 13.7. The dashboard used a signed-in test account with an empty workspace. A later mobile rerun scored 99 with an LCP of 0.85 seconds.</p>

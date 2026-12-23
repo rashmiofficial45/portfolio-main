@@ -84,12 +84,13 @@
 
 /* Keep native focus in forced colors and the custom search and calendar cues. */
 @media (forced-colors: none) {
-  .portfolio :where(a, button, summary, #main-content):focus-visible {
+  .portfolio :where(a, button, summary, #main-content, .portfolio-section):focus-visible {
     outline: none;
   }
 }
 
 /* Underline just the label on rows that also contain a description. */
+.portfolio-section:focus-visible > .section-heading h2,
 .portfolio :where(a:not(.resource-link, .certification-link, .contact-method-link, .search-result),
                   summary:not(.project-summary, .experience-summary)):focus-visible,
 .portfolio :where(a, summary):focus-visible :is(h3, .project-title, .experience-role-title, .certification-title, .contact-method-value),
@@ -541,11 +542,20 @@
   font-weight: 550;
 }
 
+.project-result {
+  display: block;
+  margin-top: 4px;
+  font-weight: 550;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
 .project-description {
   color: var(--muted);
   font-size: 13px;
 }
 
+/* Shared spacing for all sections. Scope one-off styles to the entry’s className or a CSS module. */
 .portfolio-section {
   margin-top: var(--divider-height);
   padding: 0 var(--gutter) var(--section-inset);
@@ -931,7 +941,7 @@
 
 .project-list {
   --project-row-inset: 16px;
-  --project-row-height: 76px;
+  --project-row-height: 92px;
   --project-chevron-width: 24px;
   border: 1px solid var(--edge);
 }
@@ -1031,6 +1041,7 @@
 .project-demo {
   position: absolute;
   z-index: 1;
+  /* Leave the chevron’s hit area clear when positioning the Live link over the summary. */
   inset-inline-end: calc(var(--project-row-inset) + var(--project-chevron-width) + 12px);
   top: calc((var(--project-row-height) - 36px) / 2);
   display: inline-flex;
@@ -1206,6 +1217,33 @@ svg.skill-icon {
 
 .skill-badge a:is(:hover, :active, :focus-visible) .skill-icon {
   filter: none;
+}
+
+.certification-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-top: 8px;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 550;
+  list-style: none;
+  cursor: pointer;
+}
+
+.certification-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.certification-more[open] > summary span:first-child,
+.certification-more:not([open]) > summary span:nth-child(2) {
+  display: none;
+}
+
+.certification-more[open] > summary svg {
+  transform: rotate(180deg);
 }
 
 .certification-group + .certification-group {
@@ -1561,6 +1599,20 @@ svg.skill-icon {
   }
 }
 
+@media (620px < width <= 700px) {
+  .header-inner {
+    gap: 12px;
+  }
+
+  .portfolio-nav {
+    gap: 10px;
+  }
+
+  .search-trigger kbd {
+    display: none;
+  }
+}
+
 @media (max-width: 620px) {
   .portfolio {
     --page-gutter: 8px;
@@ -1708,6 +1760,19 @@ svg.skill-icon {
 }
 
 @media (max-width: 360px) {
+  .profile-resume-frame {
+    padding-inline: 8px;
+  }
+
+  .profile-resume-actions {
+    column-gap: 10px;
+  }
+
+  .profile-resume-actions a {
+    font-size: 12px;
+    gap: 4px;
+  }
+
   .portfolio-nav {
     gap: 4px;
   }

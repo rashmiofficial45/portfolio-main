@@ -24,10 +24,12 @@ export function POST(request: Request) {
     return new Response(null, { status: 400, headers: responseHeaders });
   }
 
+  // Both storage backends deduplicate on the same hash without storing the browser’s raw ID.
   return getViews(createHash("sha256").update(visitorId).digest("hex"));
 }
 
 async function getViews(visitorHash?: string) {
+  // Only read-only totals can be shared between visitors. Every registration must reach storage.
   const headersForSuccess = visitorHash ? responseHeaders : {
     "Cache-Control": "public, max-age=15",
     "Vercel-CDN-Cache-Control": "public, s-maxage=30",
@@ -52,7 +54,7 @@ async function getViews(visitorHash?: string) {
           return Response.json({ views }, { headers: headersForSuccess });
         }
       }
-    } else if (process.env.VERCEL !== "1") {
+    } else if (!upstream && !token && process.env.VERCEL !== "1") {
       return Response.json({ views: localViews(visitorHash) }, { headers: headersForSuccess });
     }
   } catch {
@@ -62,6 +64,7 @@ async function getViews(visitorHash?: string) {
   return new Response(null, { status: 503, headers: responseHeaders });
 }
 
+/** Use SQLite only on persistent local storage. A serverless instance would have its own partial count. */
 function localViews(visitorHash?: string) {
   const databasePath = process.env.PORTFOLIO_VIEWS_DB
     || join(process.cwd(), ".portfolio-data", "views.sqlite");
@@ -76,6 +79,7 @@ function localViews(visitorHash?: string) {
       ) WITHOUT ROWID;
     `);
     if (visitorHash) {
+      // Let the primary key arbitrate concurrent retries in a single write.
       database.prepare(`
         INSERT INTO portfolio_visitors (visitor_hash) VALUES (?)
         ON CONFLICT (visitor_hash) DO NOTHING

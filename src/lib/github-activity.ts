@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import calendarSnapshot from "@/data/github-contributions.json";
 import commitSnapshot from "@/data/github-public-commits.json";
 import { githubProfileUrl } from "@/data/profile";
+import { parseContributionCalendar, type CalendarDay } from "@/lib/github-calendar";
 import { countCommitsByDay, parseCommitSearchPage } from "@/lib/github-commit-search";
 
 const username = new URL(githubProfileUrl).pathname.split("/")[1];
@@ -9,14 +10,8 @@ const dayInMs = 86_400_000;
 const calendarRefreshSeconds = 300;
 const commitRefreshSeconds = 3600;
 
-export type ActivityDay = {
-  date: string;
-  contributions: number;
-  level: number;
-  commits: number | null;
-};
-
-type CalendarDay = Omit<ActivityDay, "commits">;
+/** A null commit count means unknown. A zero means the lookup found no public commits for this date. */
+export type ActivityDay = CalendarDay & { commits: number | null };
 
 const savedCalendar = calendarSnapshot.weeks.flat().map(([contributions, level], index) => ({
   date: new Date(Date.parse(calendarSnapshot.start) + index * dayInMs).toISOString().slice(0, 10),
@@ -37,28 +32,7 @@ async function githubFetch(url: URL | string, accept: string) {
 async function fetchCalendar() {
   const response = await githubFetch(`https://github.com/users/${username}/contributions`, "text/html");
   const html = await response.text();
-  const counts = new Map<string, number>();
-  for (const [, id, count] of html.matchAll(/<tool-tip\b[^>]*\bfor="([^"]+)"[^>]*>\s*(No|[\d,]+) contributions?\b/g)) {
-    counts.set(id, count === "No" ? 0 : Number(count.replaceAll(",", "")));
-  }
-
-  const days: CalendarDay[] = [];
-  for (const [tag] of html.matchAll(/<td\b[^>]*\bdata-date="[^"]+"[^>]*>/g)) {
-    const date = /\bdata-date="(\d{4}-\d{2}-\d{2})"/.exec(tag)?.[1];
-    const level = /\bdata-level="([0-4])"/.exec(tag)?.[1];
-    const id = /\sid="([^"]+)"/.exec(tag)?.[1];
-    const contributions = id && counts.get(id);
-    if (!date || level === undefined || typeof contributions !== "number") continue;
-    days.push({ date, level: Number(level), contributions });
-  }
-  days.sort((a, b) => a.date.localeCompare(b.date));
-
-  const start = Date.parse(days[0]?.date);
-  if (days.length < 365 || new Date(start).getUTCDay() !== 0 ||
-      days.some(({ date }, index) => Date.parse(date) !== start + index * dayInMs)) {
-    throw new Error("GitHub returned an incomplete contribution calendar");
-  }
-  return days;
+  return parseContributionCalendar(html);
 }
 
 function getCalendar() {
@@ -78,6 +52,7 @@ async function searchCommits(start: string, end: string, page: number) {
   return parseCommitSearchPage(await response.json());
 }
 
+// Reject searches beyond GitHub’s pagination limit before a partial total can enter the cache.
 const getCommitCounts = unstable_cache(async (start: string, end: string) => {
   const first = await searchCommits(start, end, 1);
   if (first.totalCount > 1000) throw new Error("GitHub commit results exceed the search limit");
@@ -106,6 +81,7 @@ export async function getGitHubActivity() {
   const yesterday = new Date(Date.now() - dayInMs).toISOString().slice(0, 10);
   if (latestDate < yesterday) throw new Error("GitHub returned an outdated contribution calendar");
 
+  // A failed commit search still leaves a usable contribution grid.
   const counts = await getCommitCounts(calendar[0].date, latestDate).catch(() => undefined);
   return withCommitCounts(calendar, counts);
 }

@@ -21,6 +21,7 @@ if (!files.some(file => /\.m?js$/.test(file))) {
 }
 let total = 0
 const sizes = files.map(file => {
+  // Compress each asset independently because separate responses cannot share a compression dictionary.
   const bytes = gzipSync(readFileSync(file), { level: 9 }).length
   total += bytes
   return { file: relative(root, file), bytes }

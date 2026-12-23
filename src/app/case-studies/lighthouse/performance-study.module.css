@@ -82,6 +82,8 @@
   display: block;
   width: 100%;
   height: auto;
+  /* Keep the previous thumbnail footprint when displaying the original WebP. */
+  aspect-ratio: 640 / 119;
 }
 
 .evidence figcaption,
@@ -236,6 +238,7 @@
   justify-self: start;
 }
 
+/* Stack evidence images on narrow screens while keeping the before and after values side by side. */
 @media (max-width: 570px) {
   .evidence {
     grid-template-columns: 1fr;

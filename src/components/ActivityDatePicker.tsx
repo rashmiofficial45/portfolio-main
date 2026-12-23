@@ -14,6 +14,18 @@ const monthName = new Intl.DateTimeFormat("en-US", { month: "long", year: "numer
 const weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const wheelPause = 200;
 
+// Scroll only the picker when a short viewport clips the keyboard focus ring.
+function revealFocusedDay(panel: HTMLDialogElement) {
+  if (panel.scrollHeight <= panel.clientHeight) return;
+  const day = panel.querySelector(".activity-calendar-date:focus");
+  if (!day) return;
+  const bounds = panel.getBoundingClientRect();
+  const { top, bottom } = day.getBoundingClientRect();
+  const inset = 4;
+  if (top < bounds.top + inset) panel.scrollTop -= bounds.top + inset - top;
+  else if (bottom > bounds.bottom - inset) panel.scrollTop += bottom - bounds.bottom + inset;
+}
+
 function positionCalendar(dialog: HTMLDialogElement, trigger: HTMLButtonElement) {
   const edge = 12;
   const gap = 7;
@@ -100,9 +112,11 @@ export default function ActivityDatePicker({
   const dialogId = useId();
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
+  // Track the browsed day separately so Escape can dismiss the picker without committing a selection.
   const [cursorDate, setCursorDate] = useState(days[selectedIndex].date);
   const cursorIndex = days.findIndex(day => day.date === cursorDate);
-  const cursor = cursorIndex < 0 ? selectedIndex : cursorIndex;
+  // If the live calendar drops the week currently being browsed, stay at its nearest edge.
+  const cursor = cursorIndex >= 0 ? cursorIndex : cursorDate < days[0].date ? 0 : days.length - 1;
   const [direction, setDirection] = useState(0);
   const lastIndex = days.length - 1;
   const selected = days[selectedIndex];
@@ -117,19 +131,49 @@ export default function ActivityDatePicker({
   const leadingDays = firstDate.getUTCDay();
 
   useLayoutEffect(() => {
-    if (!open) return;
+    const panel = dialog.current;
+    const anchor = trigger.current;
+    if (!open || !panel || !anchor) return;
 
     const root = document.documentElement;
-    const { scrollX, scrollY, innerWidth } = window;
-    root.style.setProperty("--activity-page-top", `${-scrollY}px`);
+    const { scrollX, innerWidth } = window;
+    let pageY = window.scrollY;
+    root.style.setProperty("--activity-page-top", `${-pageY}px`);
     root.style.setProperty("--activity-page-gutter", `${innerWidth - root.clientWidth}px`);
     root.setAttribute("data-activity-calendar-open", "");
 
+    const updatePosition = () => {
+      if (!panel.open) return;
+      // A rotation reflows the content above the fixed page. Keep the calendar
+      // in view while the dialog is open and restore the adjusted offset on close.
+      const visible = anchor.getClientRects().length > 0;
+      const activity = anchor.closest("figure") ?? anchor;
+      const { top, height } = activity.getBoundingClientRect();
+      const margin = parseFloat(getComputedStyle(anchor).scrollMarginTop);
+      if (top < margin || top + anchor.offsetHeight > window.innerHeight) {
+        const target = Math.max(margin, (window.innerHeight + margin - height) / 2);
+        pageY = Math.max(0, pageY + top - target);
+        root.style.setProperty("--activity-page-top", `${-pageY}px`);
+      }
+      if (visible) {
+        positionCalendar(panel, anchor);
+        revealFocusedDay(panel);
+      } else panel.close();
+    };
+    function closeForHistory() {
+      // Release the fixed body before the browser restores its history scroll position.
+      panel?.close();
+      flushSync(() => setOpen(false));
+    }
+    window.addEventListener("popstate", closeForHistory);
+    window.addEventListener("resize", updatePosition);
     return () => {
+      window.removeEventListener("popstate", closeForHistory);
+      window.removeEventListener("resize", updatePosition);
       root.removeAttribute("data-activity-calendar-open");
       root.style.removeProperty("--activity-page-top");
       root.style.removeProperty("--activity-page-gutter");
-      window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+      window.scrollTo({ left: scrollX, top: pageY, behavior: "instant" });
     };
   }, [open]);
 
@@ -145,23 +189,11 @@ export default function ActivityDatePicker({
     return () => panel.removeEventListener("wheel", preventUnneededScroll);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-
-    function updatePosition() {
-      const panel = dialog.current;
-      const anchor = trigger.current;
-      if (!panel?.open || !anchor) return;
-      if (!anchor.getClientRects().length) panel.close();
-      else positionCalendar(panel, anchor);
-    }
-
-    window.addEventListener("resize", updatePosition);
-    return () => window.removeEventListener("resize", updatePosition);
-  }, [open]);
-
   function focusDay(index: number) {
-    dialog.current?.querySelector<HTMLButtonElement>(`.activity-calendar-grid:not([inert]) [data-picker-day="${index}"]`)?.focus({ preventScroll: true });
+    const panel = dialog.current;
+    if (!panel) return;
+    panel.querySelector<HTMLButtonElement>(`.activity-calendar-grid:not([inert]) [data-picker-day="${index}"]`)?.focus({ preventScroll: true });
+    revealFocusedDay(panel);
   }
 
   function openCalendar() {
@@ -188,6 +220,7 @@ export default function ActivityDatePicker({
   }
 
   function moveCursor(index: number) {
+    // Render the destination month synchronously so its day button exists when focus moves.
     const next = Math.max(0, Math.min(index, lastIndex));
     flushSync(() => {
       if (next < first || next >= end) setDirection(Math.sign(next - cursor));
@@ -196,6 +229,7 @@ export default function ActivityDatePicker({
     focusDay(next);
   }
 
+  /** Preserve the day of month where possible, including when the dataset starts or ends mid-month. */
   function indexForMonth(index: number) {
     const start = monthStarts[index];
     const limit = (monthStarts[index + 1] ?? days.length) - 1;
@@ -258,6 +292,7 @@ export default function ActivityDatePicker({
         aria-label="Choose an activity date"
         onWheel={(event) => {
           if (event.ctrlKey) return;
+          // Treat momentum events as part of one swipe until the wheel has been quiet for a full pause.
           const gesture = wheel.current;
           if (event.timeStamp - gesture.time >= wheelPause) {
             gesture.distance = 0;
@@ -302,7 +337,9 @@ export default function ActivityDatePicker({
             ignorePointerClick.current = false;
           }
         }}
-        onClose={() => {
+        onClose={event => {
+          // A queued close can arrive after a history change or an immediate reopen.
+          if (!open || event.currentTarget.open) return;
           flushSync(() => setOpen(false));
           trigger.current?.focus({ preventScroll: true });
         }}

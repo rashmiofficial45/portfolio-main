@@ -12,6 +12,7 @@ export const metadata = pageMetadata(
   "Engineering guides for React, Next.js, and MongoDB, plus foundational and recent AI research.",
 );
 
+/** Group IDs double as shareable fragments. Preserve them when renaming a topic. */
 export default function ResourcesPage() {
   return (
     <PortfolioLayout currentPage={resourcesPath}>

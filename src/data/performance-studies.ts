@@ -6,6 +6,7 @@ export const wehubDevToolsScores = [
   ["Search for “python”", 100, 100],
 ] as const;
 
+/** Both benchmark tables use page, device, before/after performance scores, then before/after LCP in milliseconds. */
 export const wehubBenchmark = [
   ["Homepage", "Mobile", 76, 100, 3322, 1476],
   ["Homepage", "Desktop", 86, 99, 1664, 852],

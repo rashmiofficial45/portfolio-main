@@ -7,6 +7,7 @@ type ThemeToggleProps = {
 };
 
 export default function ThemeToggle({ onToggle, shortcutEnabled }: ThemeToggleProps) {
+  // Keep the tooltip association unique when multiple theme controls share a page.
   const tooltipId = useId();
 
   return (

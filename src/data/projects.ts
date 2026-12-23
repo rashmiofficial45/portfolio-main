@@ -6,6 +6,7 @@ import rayNoteEvidence from "../../public/case-studies/raynote/benchmark-evidenc
 type Project = {
   title: string;
   summary: string;
+  result: string;
   date?: { value: string; label: string };
   description: string;
   technologies: string[];
@@ -16,41 +17,45 @@ type Project = {
   caseStudy: { question: string; answer: string; source?: { href: string; label: string } }[];
 };
 
+// Card metrics depend on the first benchmark row in each study. Check the route and device when reordering rows.
 const [, , wehubBefore, wehubAfter] = wehubBenchmark[0];
 const [, , , , fileBefore, fileAfter] = fileStoreBenchmark[0];
 const { search } = rayNoteEvidence;
+// These samples represent different query lengths. Keep their order aligned with the archived search trials.
 const [letter, , , word] = search.timingsMs;
 const { questions, typing } = infraMindStudy;
 
 export const projects: Project[] = [
   {
-    title: "WeHub",
-    summary: "Course publishing for creators",
-    date: { value: "2025-03", label: "March 2025" },
-    description: "I built WeHub so creators can publish a lesson without waiting for a developer. Learners can preview a course, enroll and resume from their last lesson.",
+    title: "InfraMind",
+    summary: "Compare PDFs, trace calculations and verify citations",
+    result: `Staging · ${questions.before.passes} → ${questions.after.passes} of ${questions.count} questions passed across five synthetic PDFs`,
+    date: { value: "2026-12", label: "December 2026" },
+    description: "I built InfraMind to help people compare reports and check an answer against the original page. The guest demo uses sample documents. Signed-in users can organize their own PDFs by project.",
     caseStudy: [
       {
-        question: "Public access",
-        answer: "I removed a sign-in redirect and streamed the catalog so visitors could browse sooner. I deferred the video player until the first click, trading a shorter initial load for a delay before playback.",
+        question: "PDF answers",
+        answer: "I combined keyword and semantic search to find the right page. For questions about quarterly changes, I matched the product and periods to table cells so the app can show the calculation alongside its source.",
       },
       {
-        question: "Enrollment",
-        answer: "The server checks Clerk identity and enrollment before opening the classroom. For paid courses, a signed Stripe webhook records the enrollment. The demo uses Stripe Sandbox.",
+        question: "Answer quality",
+        answer: `On ${questions.count} new questions about five synthetic PDFs, passes rose from ${questions.before.passes} to ${questions.after.passes}. Median wait time on staging fell from ${questions.before.median} s to ${questions.after.median} s.`,
       },
       {
-        question: "Mobile result",
-        answer: `The public homepage improved from ${wehubBefore} to ${wehubAfter} in Lighthouse performance, comparing three-run medians for signed-out visitors.`,
+        question: "Chat performance",
+        answer: `I stopped React from rendering completed answers again on each keystroke. In a local typing test, median browser work for ten characters fell from ${typing.before} ms to ${typing.after} ms.`,
       },
     ],
-    technologies: ["Next.js", "TypeScript", "Sanity", "Clerk", "Stripe", "Tailwind CSS"],
-    github: "https://github.com/rashmiofficial45/WeHub",
-    live: "https://wehub.rashmiranjanparija.in/#course-preview",
-    icon: GraduationCap,
-    evidence: { href: `${performanceStudiesPath}#wehub`, label: "Lighthouse case study" },
+    technologies: ["React", "TypeScript", "Express", "MongoDB", "Ollama", "Docker", "Oracle Cloud"],
+    github: infraMindRepository,
+    live: infraMindDemo,
+    icon: BrainCircuit,
+    evidence: { href: infraMindPath, label: "RAG case study" },
   },
   {
     title: "FileStore",
-    summary: "Shared files and 30-day recovery",
+    summary: "Real-time file sharing and 30-day recovery",
+    result: `Mobile Lighthouse · Empty signed-in dashboard LCP ${(fileBefore / 1000).toFixed(2)} s → ${(fileAfter / 1000).toFixed(2)} s`,
     date: { value: "2024-08", label: "August 2024" },
     description: "I built FileStore so teams can share files and recover accidental deletions. Try moving a sample file to Trash and restoring it. Sign in to upload your own files.",
     caseStudy: [
@@ -74,38 +79,40 @@ export const projects: Project[] = [
     evidence: { href: `${performanceStudiesPath}#filestore`, label: "Lighthouse case study" },
   },
   {
-    title: "InfraMind",
-    summary: "Ask questions across PDFs and check the sources",
-    date: { value: "2026-12", label: "December 2026" },
-    description: "I built InfraMind to help people compare reports and check an answer against the original page. Sign in to organize PDFs by project, or try the guest demo with sample runbooks.",
+    title: "WeHub",
+    summary: "Course publishing, enrollment and lesson progress",
+    result: `Mobile Lighthouse · Median homepage score ${wehubBefore} → ${wehubAfter}`,
+    date: { value: "2025-03", label: "March 2025" },
+    description: "I built WeHub so creators can publish a lesson without waiting for a developer. Learners can preview a course, enroll and continue with the first unfinished lesson.",
     caseStudy: [
       {
-        question: "PDF answers",
-        answer: "I combined keyword and semantic search to find the right page. For questions about quarterly changes, I matched the product and periods to table cells so the app can show the calculation alongside its source.",
+        question: "Public access",
+        answer: "I removed a sign-in redirect and streamed the catalog so visitors could browse sooner. I deferred the video player until the first click, trading a shorter initial load for a delay before playback.",
       },
       {
-        question: "Answer quality",
-        answer: `On ${questions.count} new questions about five synthetic PDFs, passes rose from ${questions.before.passes} to ${questions.after.passes}. Median wait time on staging fell from ${questions.before.median} s to ${questions.after.median} s.`,
+        question: "Enrollment",
+        answer: "The server checks Clerk identity and enrollment before opening the classroom. Paid enrollment depends on a verified Stripe event. I tested fulfillment locally with simulated events, separately from the public catalog.",
       },
       {
-        question: "Chat performance",
-        answer: `I stopped React from rendering completed answers again on each keystroke. In a local typing test, median browser work for ten characters fell from ${typing.before} ms to ${typing.after} ms.`,
+        question: "Mobile result",
+        answer: `The public homepage improved from ${wehubBefore} to ${wehubAfter} in Lighthouse performance, comparing three-run medians for signed-out visitors.`,
       },
     ],
-    technologies: ["React", "TypeScript", "Express", "MongoDB", "Ollama", "Docker", "Oracle Cloud"],
-    github: infraMindRepository,
-    live: infraMindDemo,
-    icon: BrainCircuit,
-    evidence: { href: infraMindPath, label: "RAG case study" },
+    technologies: ["Next.js", "TypeScript", "Sanity", "Clerk", "Stripe", "Tailwind CSS"],
+    github: "https://github.com/rashmiofficial45/WeHub",
+    live: "https://wehub.rashmiranjanparija.in/#course-preview",
+    icon: GraduationCap,
+    evidence: { href: `${performanceStudiesPath}#wehub`, label: "Lighthouse case study" },
   },
   {
     title: "RayNote",
-    summary: "Floating notes for macOS",
+    summary: "Floating notes and offline search for macOS",
+    result: `Local SQLite · “${letter.query}” across ${search.notes} notes took ${letter.before.toLocaleString("en-US")} → ${letter.after} ms`,
     description: "I built a floating notebook for macOS so I could capture an idea without switching apps. A global shortcut opens the editor. Notes and search stay on the Mac, even offline.",
     caseStudy: [
       {
         question: "Search delay",
-        answer: "A single letter could trigger a search across every note. I used cached titles for single-letter searches and kept SQLite full-text search for longer queries.",
+        answer: "A single letter could trigger a search across every note. I used cached titles and previews for single-letter searches and kept SQLite full-text search for longer queries.",
       },
       {
         question: "Database result",

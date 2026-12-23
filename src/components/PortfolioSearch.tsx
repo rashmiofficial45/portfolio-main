@@ -3,7 +3,9 @@
 import {
   ArrowUpRight, ChevronRight, Download, Github, Keyboard, Linkedin, Moon, Search, X,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useHomePageReturn } from "@/components/HomePageLink";
 import { githubProfileUrl, linkedInProfileUrl, resume } from "@/data/profile";
 
 type CommandLabel = {
@@ -12,7 +14,7 @@ type CommandLabel = {
   keywords?: string;
 };
 
-export type SectionSearchLink = CommandLabel & { href: string };
+export type SectionSearchLink = CommandLabel & { href: string; restoreOnBack?: boolean };
 
 type LinkCommand = SectionSearchLink & { download?: string; external?: boolean };
 type Command = LinkCommand | (CommandLabel & { run: () => void; shortcut?: string; pressed?: boolean });
@@ -24,9 +26,12 @@ const links: LinkCommand[] = [
 ];
 
 function normalizeSearch(text: string) {
-  return text.trim().toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+  return text.trim().toLowerCase().normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/(\w)[./](?=\w)/g, "$1"); // Node.js → nodejs, CI/CD → cicd
 }
 
+/** Prefer visible labels over aliases. Short queries such as “te” only match word prefixes. */
 function searchRank(command: CommandLabel, query: string, terms: string[]) {
   const label = normalizeSearch(command.label);
   if (label === query) return 5;
@@ -34,6 +39,7 @@ function searchRank(command: CommandLabel, query: string, terms: string[]) {
 
   const labelWords = label.split(/\s+/);
   const keywords = normalizeSearch(command.keywords ?? "").split(/\s+/);
+  // The weakest term sets the score, so one missing term rules out the command.
   return Math.min(...terms.map(term => {
     if (labelWords.some(word => word.startsWith(term))) return 3;
     if (term.length >= 3 && label.includes(term)) return 2;
@@ -53,6 +59,7 @@ type PortfolioSearchProps = {
 export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutEnabled, onToggleShortcut }: PortfolioSearchProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const rememberPosition = useHomePageReturn(trigger, "search");
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const searchText = normalizeSearch(query).replace(/\s+/g, " ");
@@ -120,9 +127,20 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
       }
     }
 
+    function handleHistory() {
+      closeSearch();
+      // Native history traversal can restore scrolling but leave Tab in the old section.
+      const target = document.getElementById(location.hash.slice(1));
+      if (target?.matches(".portfolio-section, #main-content")) target.focus({ preventScroll: true });
+    }
+
     window.addEventListener("keydown", handleShortcut);
-    return () => window.removeEventListener("keydown", handleShortcut);
-  }, [toggleSearch]);
+    window.addEventListener("popstate", handleHistory);
+    return () => {
+      window.removeEventListener("keydown", handleShortcut);
+      window.removeEventListener("popstate", handleHistory);
+    };
+  }, [closeSearch, toggleSearch]);
 
   function handleNavigation(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.nativeEvent.isComposing) return;
@@ -130,6 +148,15 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
     if (event.key === "Escape") {
       event.preventDefault();
       closeSearch();
+      return;
+    }
+
+    // Let the browser keep editing the query after the user has arrowed into the results.
+    if (event.target instanceof HTMLElement && event.target.matches(".search-result") &&
+      !event.ctrlKey && !event.metaKey && !event.altKey &&
+      (event.key === "Backspace" || (event.key.length === 1 &&
+        (event.key !== " " || event.target instanceof HTMLAnchorElement)))) {
+      input.current?.focus({ preventScroll: true });
       return;
     }
 
@@ -207,7 +234,17 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
 
                   return (
                     <li key={"href" in command ? command.href : command.label}>
-                      {"href" in command ? (
+                      {"href" in command && command.restoreOnBack ? (
+                        <Link
+                          className="search-result"
+                          href={command.href}
+                          prefetch={false}
+                          onNavigate={rememberPosition}
+                          onClick={() => dialog.current?.close()}
+                        >
+                          {label}<ChevronRight size={14} aria-hidden="true" />
+                        </Link>
+                      ) : "href" in command ? (
                         <a
                           className="search-result"
                           href={command.href}

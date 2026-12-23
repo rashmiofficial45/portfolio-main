@@ -45,6 +45,7 @@ function Button({
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
   }) {
+  // Slot lets a styled link keep its native semantics without nesting interactive elements.
   const Comp = asChild ? Slot : "button"
 
   return (

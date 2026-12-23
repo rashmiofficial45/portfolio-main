@@ -97,6 +97,7 @@
   }
 
   .contribution-calendar {
+    /* Let narrow screens scroll horizontally once the cells reach this minimum size. */
     --calendar-cell-min: 10px;
 
     gap: 2px;
@@ -131,6 +132,7 @@ html[data-activity-calendar-open] body {
   padding: 0;
   overflow: auto;
   overscroll-behavior: none;
+  /* Leave vertical scrolling and zoom to the browser while the picker handles horizontal swipes. */
   touch-action: pan-y pinch-zoom;
   border: 0;
   border-radius: 22px;
@@ -427,6 +429,10 @@ button.calendar-day[data-selected] {
   font-weight: 600;
 }
 
+.activity-tooltip[data-below] {
+  transform: translate(-50%, 7px);
+}
+
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   @media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) {
     .activity-tooltip {
@@ -489,5 +495,12 @@ button.calendar-day[data-selected] {
   .calendar-scroll-hint {
     display: block;
     flex-basis: 100%;
+  }
+}
+
+@media (max-width: 460px) {
+  /* Keep sections below the calendar steady when the snapshot label disappears. */
+  .activity-summary {
+    min-block-size: 2lh;
   }
 }

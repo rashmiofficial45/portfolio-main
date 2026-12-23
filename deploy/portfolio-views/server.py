@@ -51,6 +51,7 @@ class CounterHandler(BaseHTTPRequestHandler):
                         """
                     ).fetchone()[0]
                 else:
+                    # The unique visitor hash makes a retry safe even if the previous response was lost.
                     if record:
                         database.execute(
                             """

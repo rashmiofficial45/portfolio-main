@@ -1,5 +1,6 @@
 import { getGitHubActivity } from "@/lib/github-activity";
 
+/** Cache GitHub requests independently so a cached route response cannot extend their lifetime. */
 export const dynamic = "force-dynamic";
 
 export async function GET() {

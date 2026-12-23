@@ -4,6 +4,7 @@ import { experience } from "@/data/experience";
 
 const monthAndYear = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
+/** Format month-only dates in UTC to avoid slipping into the previous month west of Greenwich. */
 function ExperienceDate({ date }: { date: string }) {
   return <time dateTime={date}>{monthAndYear.format(new Date(`${date}-01T00:00:00Z`))}</time>;
 }
@@ -31,6 +32,7 @@ export default function ExperienceSection() {
             <h3 id={`experience-employer-${id}`}>{employer}</h3>
             <span className="experience-location">{location}</span>
           </header>
+          {/* Place employer-wide content above this loop and role-specific content inside it. */}
           {roles.map(({ id: roleId, title, startDate, endDate, overview, achievements, technologies }, roleIndex) => (
             <details className="experience-role" key={roleId} open={employerIndex === 0 && roleIndex === 0}>
               <summary className="experience-summary">

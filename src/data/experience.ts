@@ -1,6 +1,7 @@
 type ExperienceRole = {
   id: string;
   title: string;
+  // Use YYYY-MM for both dates and omit endDate for a current role.
   startDate: string;
   endDate?: string;
   overview: string;
@@ -31,15 +32,15 @@ export const experience: readonly ExperienceEntry[] = [
         id: "associate-software-engineer",
         title: "Associate Software Engineer",
         startDate: "2023-07",
-        overview: "I build healthcare workflows for patients, clinicians and administrators in React and TypeScript.",
+        overview: "I work on a healthcare application for patients, clinicians and administrators.",
         achievements: [
           {
             area: "Sign-in and access",
-            detail: "I integrated single sign-on and used role-based access control to show patients, clinicians and administrators the actions available to them.",
+            detail: "I integrated single sign-on and tailored the available actions to each user’s role.",
           },
           {
             area: "Live dashboards",
-            detail: "I connected three dashboards to REST APIs and WebSockets so updates appear without a refresh. I used React Query to cache responses and display edits while the server confirmed them.",
+            detail: "I combined REST responses with WebSocket updates across three dashboards. I used React Query to cache data and display edits while the server confirmed them.",
           },
           {
             area: "Shared components",
