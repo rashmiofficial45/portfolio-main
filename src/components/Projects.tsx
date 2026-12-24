@@ -1,4 +1,5 @@
 import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import { ProjectIcon } from "@/components/SkillIcon";
 import HomePageLink from "@/components/HomePageLink";
 import { projects } from "@/data/projects";
 
@@ -7,7 +8,7 @@ export default function ProjectsSection() {
   return (
     <ul className="project-list" role="list">
       {/* Add projects in src/data/projects.ts. Everything inside this map repeats per project. */}
-      {projects.map(({ title, summary, result, date, description, technologies, icon: Icon, caseStudy, live, github, evidence }) => (
+      {projects.map(({ title, summary, date, description, technologies, icon: Icon, caseStudy, live, github, evidence }) => (
         <li className="project-entry" key={title}>
           {live && (
             <a className="project-demo" href={live} target="_blank" rel="noopener" aria-label={`Live demo for ${title}`}>
@@ -21,12 +22,7 @@ export default function ProjectsSection() {
               </span>
               <span className="project-heading">
                 <span className="project-title">{title}</span>
-                <span className="project-description">
-                  {date && <><time dateTime={date.value}>{date.label}</time>{" · "}</>}
-                  {summary}
-                  {/* Keep always-visible metrics here. Interactive controls belong outside summary. */}
-                  <span className="project-result">{result}</span>
-                </span>
+                <span className="project-description">{summary}</span>
               </span>
               <ChevronDown className="project-chevron" size={17} aria-hidden="true" />
             </summary>
@@ -45,9 +41,19 @@ export default function ProjectsSection() {
                   </div>
                 ))}
               </dl>
-              <ul className="technology-list" aria-label={`Technologies used for ${title}`}>
-                {technologies.map(technology => <li key={technology}>{technology}</li>)}
-              </ul>
+              <div className="project-stack">
+                <h3>How it’s built</h3>
+                <dl>
+                  {technologies.map(({ name, role }) => (
+                    <div key={name}>
+                      <dt>
+                        <span className="project-tool"><ProjectIcon name={name} />{name}</span>
+                      </dt>
+                      <dd>{role}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </div>
             <div className="project-links">
               <a href={github} target="_blank" rel="noopener" aria-label={`Source code for ${title}`}>
@@ -58,6 +64,7 @@ export default function ProjectsSection() {
                   {evidence.label} <ArrowRight size={14} aria-hidden="true" />
                 </HomePageLink>
               )}
+              {date && <time dateTime={date.value}>{date.label}</time>}
             </div>
           </details>
         </li>

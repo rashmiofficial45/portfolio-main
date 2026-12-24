@@ -12,7 +12,7 @@ export default function EducationSection() {
             <p>{degree}</p>
             <div className="education-details">
               <span>{location}</span>
-              <span>Graduated <time dateTime={String(graduationYear)}>{graduationYear}</time></span>
+              <span>Class of <time dateTime={String(graduationYear)}>{graduationYear}</time></span>
               {cgpa && <span>CGPA {cgpa}</span>}
             </div>
           </div>

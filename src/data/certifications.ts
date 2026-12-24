@@ -3,15 +3,12 @@ type Certification = {
   issuer: string;
   href: string;
   artwork: string;
-  // Featured entries appear immediately. All other entries appear once the visitor expands the list.
-  featured?: boolean;
   issuerLogo?: boolean;
   issuedOn?: string;
 };
 
 const cloudCertifications: Certification[] = [
   {
-    featured: true,
     title: "AWS Certified Machine Learning Engineer - Associate",
     issuer: "Amazon Web Services",
     issuedOn: "2026-06-23",
@@ -19,7 +16,6 @@ const cloudCertifications: Certification[] = [
     artwork: "aws-machine-learning-engineer",
   },
   {
-    featured: true,
     title: "Associate Cloud Engineer Certification",
     issuedOn: "2026-01-06",
     issuer: "Google Cloud",
@@ -86,7 +82,6 @@ const developmentCertifications: Certification[] = [
     artwork: "udacity-harness-engineering",
   },
   {
-    featured: true,
     title: "Web Dev & DevOps (0-1) | Cohort 2.0",
     issuer: "100xDevs",
     issuedOn: "2026-12-02",
@@ -111,7 +106,6 @@ const developmentCertifications: Certification[] = [
     issuerLogo: true,
   },
   {
-    featured: true,
     title: "Programming with JavaScript",
     issuedOn: "2023-03-14",
     issuer: "Meta via Coursera",
@@ -121,9 +115,10 @@ const developmentCertifications: Certification[] = [
   },
 ];
 
+// Each array renders under one heading. Add new credentials to the appropriate array above.
 export const certificationGroups = [
-  { id: "development-certifications", title: "Development", certifications: developmentCertifications },
   { id: "cloud-certifications", title: "Cloud", certifications: cloudCertifications },
+  { id: "development-certifications", title: "Development", certifications: developmentCertifications },
 ];
 
 export const certificationCount = certificationGroups.reduce(

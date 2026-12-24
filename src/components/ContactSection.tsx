@@ -3,8 +3,9 @@ import CopyContactButton from "@/components/CopyContactButton";
 import { emailAddress, profile, socialLinks } from "@/data/profile";
 
 // Copy and dial the compact number while displaying the spaced version for readability.
+const [mailbox, domain] = emailAddress.split("@");
 const contactMethods = [
-  { name: "Email", label: "email address", value: emailAddress, href: `mailto:${emailAddress}`, text: emailAddress, icon: Mail },
+  { name: "Email", label: "email address", value: emailAddress, href: `mailto:${emailAddress}`, text: <>{mailbox}@<wbr />{domain}</>, icon: Mail },
   { name: "Phone", label: "phone number", value: profile.phone.value, href: `tel:${profile.phone.value}`, text: profile.phone.display, icon: Phone },
 ];
 

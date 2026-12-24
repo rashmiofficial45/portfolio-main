@@ -7,7 +7,7 @@ const engine = { chromium, firefox, webkit }[process.env.PLAYWRIGHT_BROWSER || "
 // Default macOS WebKit settings use Option+Tab to include links.
 const tabKey = engine === webkit && process.platform === "darwin" ? "Alt+Tab" : "Tab";
 const baseURL = `http://127.0.0.1:${process.env.PORT || 3000}`;
-const widths = [320, 375, 390, 430, 621, 768, 1024, 1440];
+const widths = [280, 320, 375, 390, 430, 621, 768, 1024, 1440];
 let browser;
 
 before(async () => {
@@ -36,6 +36,47 @@ async function open(t, path = "/", width = 390, { beforeNavigate, hasTouch = fal
   }
   return page;
 }
+
+test("education keeps a shared text edge and centers the desktop icon", async t => {
+  const page = await open(t);
+  for (const width of [280, 320, 360, 375, 390, 430, 520, 540, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const aligned = await page.locator(".education-entry").evaluateAll(entries => entries.map(entry => {
+      const card = entry.getBoundingClientRect();
+      const icon = entry.querySelector(".icon-tile").getBoundingClientRect();
+      const labels = Array.from(entry.querySelectorAll(".education-details span"), el => el.getBoundingClientRect());
+      const left = entry.querySelector("h3").getBoundingClientRect().left;
+      return left === entry.querySelector("p").getBoundingClientRect().left &&
+        left === labels[0].left &&
+        labels.every(label => innerWidth < 320 ? label.left === left : label.top === labels[0].top) &&
+        (innerWidth <= 520 ? icon.width === 0 :
+          icon.width > 0 && Math.abs(icon.top + icon.height / 2 - card.top - card.height / 2) < 1);
+    }));
+    assert.ok(aligned.length && aligned.every(Boolean), `Education card at ${width}px`);
+  }
+});
+
+test("section titles and contact details stay aligned across breakpoints", async t => {
+  const page = await open(t);
+  for (const width of [320, 374, 375, 390, 410, 620, 621, 680, 701, 1099, 1100]) {
+    await page.setViewportSize({ width, height: 844 });
+    const offset = await page.locator(".education-section .section-heading").evaluate(heading => {
+      const bounds = heading.getBoundingClientRect();
+      const title = heading.querySelector("h2").getBoundingClientRect();
+      return innerWidth >= 375 && innerWidth < 1100
+        ? bounds.right - title.right
+        : title.left - bounds.left;
+    });
+    assert.ok(Math.abs(offset) < 1, `Education title at ${width}px`);
+    const wrapped = await page.locator(".contact-method-value, .profile-overview li:not(:last-child), .profile-overview a").evaluateAll(items =>
+      items.filter(item => {
+        const range = document.createRange();
+        range.selectNodeContents(item);
+        return range.getBoundingClientRect().height > 2 * parseFloat(getComputedStyle(item).fontSize);
+      }).map(item => item.textContent));
+    assert.deepEqual(wrapped, [], `Wrapped details at ${width}px`);
+  }
+});
 
 for (const path of ["/", "/resources", "/case-studies/lighthouse", "/case-studies/inframind", "/case-studies/raynote"]) {
   test(`${path} fits mobile through desktop and has accessible labels`, async t => {
@@ -109,44 +150,94 @@ test("keyboard focus marks the label or icon without boxing the control", async 
   assert.equal(await icon.evaluate(node => getComputedStyle(node, "::after").borderBottomStyle), "solid");
 });
 
-test("featured credentials expand by keyboard without duplicating links", async t => {
+test("Cloud and Development each appear once with all certificates visible", async t => {
   const page = await open(t, "/#certifications", 320);
-  const more = page.locator(".certification-more summary");
-  const links = page.locator(".certification-link");
-  const total = await links.count();
-  assert.equal(await page.locator(".certification-link:visible").count(), 4);
-  assert.equal(await more.innerText(), `View all ${total} certifications`);
-  await more.press("Enter");
-  const urls = await links.evaluateAll(items => items.map(link => link.href));
-  assert.equal(new Set(urls).size, total);
-  assert.equal(await page.locator(".certification-link:visible").count(), total);
-  assert.equal(await more.innerText(), "Show fewer certifications");
-  await more.press("Space");
-  assert.equal(await page.locator(".certification-link:visible").count(), 4);
-});
-
-test("project results show benchmark scope before expansion", async t => {
-  const page = await open(t, "/#projects", 375);
-  for (const [name, scope] of [["InfraMind", /Staging .*synthetic PDFs/], ["FileStore", /Mobile Lighthouse .*signed-in dashboard/], ["WeHub", /Mobile Lighthouse .*homepage score/], ["RayNote", /Local SQLite .*notes/]]) {
-    const row = page.locator(".project-entry").filter({ has: page.getByText(name, { exact: true }) });
-    assert.match(await row.locator(".project-result:visible").innerText(), scope);
-    assert.equal(await row.locator("details[open]").count(), 0);
+  const section = page.locator("#certifications");
+  assert.deepEqual(await section.locator("h3").allTextContents(), ["Cloud", "Development"]);
+  const urls = await section.locator(".certification-link:visible").evaluateAll(items => items.map(link => link.href));
+  assert.equal(new Set(urls).size, urls.length);
+  assert.equal(await section.locator(".section-count").innerText(), `(${urls.length})`);
+  for (const [group, issuer] of [["Cloud", "Anthropic"], ["Development", "Udacity"]]) {
+    const list = section.getByRole("list", { name: group, exact: true });
+    assert.ok(await list.locator(".certification-issuer").filter({ hasText: issuer }).count() > 0);
   }
 });
 
-test("live links align with project disclosure icons across breakpoints", async t => {
+test("project summaries stay concise and measurements appear only after expansion", async t => {
+  const page = await open(t, "/#projects", 375);
+  const cards = page.locator(".project");
+  assert.ok(await cards.count() > 0);
+  for (const card of await cards.all()) {
+    const summary = card.locator("summary");
+    assert.doesNotMatch(await summary.innerText(), /staging|lighthouse|local sqlite|→|\bLCP\b/i);
+    assert.equal(await summary.locator("time").count(), 0);
+    assert.equal(await card.locator(".project-details").isVisible(), false);
+    await summary.click();
+    assert.ok(await card.locator(".project-case-study").isVisible());
+    assert.ok(await card.locator(".project-links time").isVisible());
+    const tools = await card.locator(".project-stack dl > div").all();
+    assert.ok(tools.length > 0);
+    for (const tool of tools) {
+      const badge = tool.locator(".project-tool");
+      assert.ok((await badge.innerText()).trim());
+      assert.equal(await badge.evaluate(el => getComputedStyle(el).borderWidth), "0px");
+      assert.ok(await badge.locator("img, svg").isVisible());
+      assert.ok((await tool.locator("dd").innerText()).trim());
+    }
+    await summary.click();
+  }
+});
+
+test("project badges stay uniform and align with their explanations", async t => {
+  const page = await open(t, "/#projects");
+  for (const summary of await page.locator(".project-summary").all()) await summary.click();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 520, 521, 768, 890, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const rows = await page.locator(".project-tool").evaluateAll(badges => badges.map(badge => {
+      const box = badge.getBoundingClientRect();
+      // A wrapped label can fit horizontally while still occupying two lines.
+      const label = document.createRange();
+      label.selectNodeContents(badge.lastChild);
+      const text = badge.closest("dt").nextElementSibling.getBoundingClientRect();
+      return {
+        name: badge.innerText,
+        size: [box.width, box.height],
+        fits: label.getClientRects().length === 1 && badge.scrollWidth <= badge.clientWidth,
+        centered: Math.abs(box.top + box.height / 2 - text.top - text.height / 2) < 1,
+        stacked: text.top >= box.bottom && Math.abs(text.left - box.left) < 1,
+      };
+    }));
+    assert.ok(rows.length);
+    for (const row of rows) {
+      const context = row.name + " at " + width + "px";
+      assert.deepEqual(row.size, rows[0].size, context);
+      assert.ok(row.fits && (width <= 520 ? row.stacked : row.centered), context);
+    }
+  }
+});
+
+test("project icons and actions stay centered on wrapped summaries, open or closed", async t => {
   const page = await open(t, "/#projects");
   await page.evaluate(() => document.fonts.ready);
-  for (const width of [320, 390, 767, 768, 820, 1440]) {
-    await page.setViewportSize({ width, height: 844 });
-    const deltas = await page.locator(".project-entry").evaluateAll(entries => entries.map(entry => {
-      const center = selector => {
-        const box = entry.querySelector(selector).getBoundingClientRect();
-        return box.top + box.height / 2;
-      };
-      return Math.abs(center(".project-demo") - center(".project-chevron"));
-    }));
-    assert.ok(deltas.every(delta => delta <= 1), `${width}px alignment: ${deltas}`);
+  for (const expanded of [false, true]) {
+    if (expanded) {
+      for (const summary of await page.locator(".project-summary").all()) await summary.click();
+    }
+    for (const width of [320, 375, 390, 420, 421, 540, 620, 767, 768, 820, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      const errors = await page.locator(".project-entry").evaluateAll(entries => entries.flatMap(entry => {
+        const box = selector => entry.querySelector(selector).getBoundingClientRect();
+        const center = rect => rect.top + rect.height / 2;
+        const summary = box(".project-summary");
+        const controls = [".project-demo", ".project-chevron", ".project-symbol .icon-tile", ".project-heading"];
+        return controls.filter(selector => {
+          const rect = box(selector);
+          return rect.width && Math.abs(center(rect) - center(summary)) > 1;
+        });
+      }));
+      assert.deepEqual(errors, [], `${width}px, expanded=${expanded}`);
+    }
   }
 });
 
@@ -678,11 +769,17 @@ test("rapid calendar reopen ignores the previous queued close", async t => {
 });
 
 test("activity tooltip remains readable beneath the sticky header", async t => {
-  const page = await open(t, "/", 1280);
+  // Keep the hovered date stable. A live refresh can replace the first week mid-hover.
+  const page = await open(t, "/", 1280, {
+    beforeNavigate: p => p.route("**/api/github-activity", route => route.fulfill({ status: 503 })),
+  });
+  await page.locator(".portfolio-views").filter({ hasText: "1 view" }).waitFor();
   const cell = page.locator('button.calendar-day[data-day="0"]');
   await cell.evaluate(el => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 100, behavior: "instant" }));
   await cell.hover();
-  const tip = await page.locator(".activity-tooltip").boundingBox();
+  const tooltip = page.locator(".activity-tooltip");
+  await tooltip.waitFor({ state: "visible" });
+  const tip = await tooltip.boundingBox();
   const header = await page.locator(".portfolio-header").boundingBox();
   assert.ok(tip.y >= header.y + header.height);
 });

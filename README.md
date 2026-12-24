@@ -4,7 +4,7 @@
 
 I built this portfolio in Next.js and TypeScript so visitors can try my projects, inspect the code and see how I measured performance. Press `⌘ K` or `Ctrl K` to jump to a section. Search for `te` to see how a title match like **Tech stack** ranks ahead of a keyword match.
 
-[Portfolio checks](.github/workflows/quality.yml) cover dependency audits, lint, TypeScript, automated tests and the production bundle. [Browser regressions](tests/portfolio.test.cjs) exercise keyboard navigation, project disclosures, benchmark visibility and certificate expansion.
+[Portfolio checks](.github/workflows/quality.yml) cover dependency audits, lint, TypeScript, automated tests and the production bundle. [Browser regressions](tests/portfolio.test.cjs) exercise keyboard navigation, project disclosures, benchmark placement and certificate grouping.
 
 ## Case study · Counting a visit once across refreshes
 
@@ -50,6 +50,18 @@ Run `pnpm exec playwright install chromium` once, then `pnpm build` and `pnpm st
 
 The suite checks all five pages at eight widths, runs axe accessibility checks and exercises search, keyboard navigation, themes, calendar controls and résumé links. It intercepts the view counter so the tests do not add visits.
 
+### Rebuild the résumé
+
+Edit the copy and links in [`resume/build.py`](resume/build.py). Keep the project names, dates and credentials in sync with the portfolio data. Run these commands from the repository root.
+
+```bash
+python3 -m venv /tmp/portfolio-resume
+/tmp/portfolio-resume/bin/python -m pip install reportlab==4.4.10
+/tmp/portfolio-resume/bin/python resume/build.py
+```
+
+The script writes `public/resume2.pdf` and checks that the content fits on one page. Review the rendered PDF, extracted text and link destinations after editing.
+
 ## Edit the portfolio
 
 | To change | Edit |
@@ -61,9 +73,10 @@ The suite checks all five pages at eight widths, runs axe accessibility checks a
 | Certifications and verification links | [`src/data/certifications.ts`](src/data/certifications.ts) |
 | Resources, papers, and reading categories | [`src/data/resources.ts`](src/data/resources.ts) |
 | Name, headline, location, resume, contact details, and social links | [`src/data/profile.ts`](src/data/profile.ts) |
+| Résumé text, layout and clickable links | [`resume/build.py`](resume/build.py) |
 | About copy | [`src/components/AboutSection.tsx`](src/components/AboutSection.tsx) |
 
-Copy an existing entry in a data file and update its fields. For a new certification badge, put the WebP in `public/certification-badges` and set `artwork` to its filename without `.webp`. Set `issuerLogo: true` if the artwork is a wide issuer logo. Set `featured: true` for credentials that appear before “View all”. The total uses the full list. Project order follows the data array. Keep the visible `result` tied to an evidence field and include its measurement environment.
+Copy an existing entry in a data file and update its fields. For a new certification badge, put the WebP in `public/certification-badges` and set `artwork` to its filename without `.webp`. Set `issuerLogo: true` if the artwork is a wide issuer logo. Add each credential to either Cloud or Development. The total uses both lists. Project order follows the data array. Keep benchmark results in expanded case studies and use the summary for the project’s purpose.
 
 To add a resource, add an item to a group in `src/data/resources.ts`. To add a category such as Writing later, give it a unique `id`, title, and items. The topic links and page sections use the same list.
 Set `featuredOrder` on an item to include it in the homepage preview.

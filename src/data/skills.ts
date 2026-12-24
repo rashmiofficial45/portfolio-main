@@ -1,6 +1,6 @@
 import { Workflow, type LucideIcon } from "lucide-react";
 
-type Skill = {
+export type Skill = {
   label: string;
   // Use a filename stem from public/stack-icons for brand artwork or a Lucide component for a generic symbol.
   icon: string | LucideIcon;
@@ -18,7 +18,7 @@ type SkillGroup = {
 
 export const skillGroups: SkillGroup[] = [
   {
-    name: "At Accenture",
+    name: "Core skills",
     skills: [
       { label: "React", icon: "react", href: "https://react.dev/learn/installation", highlighted: true },
       { label: "TypeScript", icon: "typescript", href: "https://www.typescriptlang.org/download/", highlighted: true },
