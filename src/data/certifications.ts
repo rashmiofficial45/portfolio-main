@@ -82,10 +82,10 @@ const developmentCertifications: Certification[] = [
     artwork: "udacity-harness-engineering",
   },
   {
-    title: "Web Dev & DevOps (0-1) | Cohort 2.0",
+    title: "Web Dev & DevOps (0-100) | Cohort 2.0",
     issuer: "100xDevs",
     issuedOn: "2026-12-02",
-    href: "https://100xdevs.com/share-certificate/cmx6kfifn00l9150oaarphuil",
+    href: "https://100xdevs.com/verify-certificate/NDGvc4H7BEH1e-HfMwThp7Ok3x3FGPzNHFO1dXhY17A",
     artwork: "100xdevs",
     issuerLogo: true,
   },
