@@ -122,3 +122,30 @@ test("failed upstream writes cannot mark a visit as recorded", async (t) => {
     assert.equal(response.headers.get("cache-control"), "no-store");
   }
 });
+
+test("cross-origin Origin header and insecure remote upstream fail closed", async (t) => {
+  for (const headers of [
+    { Origin: "https://attacker.test", "Idempotency-Key": randomUUID() },
+    { Origin: "null", "Idempotency-Key": randomUUID() },
+    { Origin: "http://portfolio.test", Host: "portfolio.test", "X-Forwarded-Proto": "https", "Idempotency-Key": randomUUID() },
+  ]) {
+    assert.equal((await POST(new Request("https://portfolio.test/api/views", { method: "POST", headers }))).status, 403);
+  }
+
+  const sameHost = await POST(new Request("http://localhost:3112/api/views", {
+    method: "POST",
+    headers: {
+      Origin: "http://127.0.0.1:3112",
+      Host: "127.0.0.1:3112",
+      "Sec-Fetch-Site": "same-origin",
+      "Idempotency-Key": randomUUID(),
+    },
+  }));
+  assert.equal(sameHost.status, 200);
+
+  process.env.PORTFOLIO_VIEWS_ORIGIN = "http://counter.test";
+  process.env.PORTFOLIO_VIEWS_TOKEN = "test-only";
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ views: 1 }));
+  assert.equal((await visit(randomUUID())).status, 503);
+  assert.equal(fetch.mock.calls.length, 0);
+});

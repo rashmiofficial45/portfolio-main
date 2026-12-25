@@ -11,13 +11,24 @@ from pathlib import Path
 
 
 DATABASE = Path(os.environ["STATE_DIRECTORY"]) / "views.sqlite"
-AUTHORIZATION = "Bearer " + os.environ["PORTFOLIO_VIEWS_TOKEN"]
+TOKEN = os.environ["PORTFOLIO_VIEWS_TOKEN"].strip()
+if not TOKEN:
+    raise SystemExit("PORTFOLIO_VIEWS_TOKEN must not be empty.")
+AUTHORIZATION = "Bearer " + TOKEN
 
 
 class CounterHandler(BaseHTTPRequestHandler):
+    timeout = 5
+
     def log_message(self, format_string, *args):
         # Requests do not need to be logged.
         pass
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
 
     def do_GET(self):
         self.handle_views(record=False)
@@ -71,7 +82,6 @@ class CounterHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
 

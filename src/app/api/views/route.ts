@@ -7,7 +7,33 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const visitorIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const loopbackHosts = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const responseHeaders = { "Cache-Control": "no-store" };
+
+function isAllowedUpstream(rawUrl: string) {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  return parsed.protocol === "https:"
+    || (parsed.protocol === "http:" && loopbackHosts.has(parsed.hostname));
+}
+
+function isSameOrigin(request: Request, originHeader: string) {
+  let originUrl: URL;
+  try {
+    originUrl = new URL(originHeader);
+  } catch {
+    return false;
+  }
+  const requestUrl = new URL(request.url);
+  const expectedHost = request.headers.get("host") || requestUrl.host;
+  const expectedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim()
+    || requestUrl.protocol.slice(0, -1);
+  return originUrl.origin === `${expectedProto}://${expectedHost}`;
+}
 
 export function GET() {
   return getViews();
@@ -16,6 +42,11 @@ export function GET() {
 export function POST(request: Request) {
   const fetchSite = request.headers.get("sec-fetch-site");
   if (fetchSite && fetchSite !== "same-origin") {
+    return new Response(null, { status: 403, headers: responseHeaders });
+  }
+
+  const origin = request.headers.get("origin");
+  if (origin && !isSameOrigin(request, origin)) {
     return new Response(null, { status: 403, headers: responseHeaders });
   }
 
@@ -37,7 +68,7 @@ async function getViews(visitorHash?: string) {
   try {
     const upstream = process.env.PORTFOLIO_VIEWS_ORIGIN;
     const token = process.env.PORTFOLIO_VIEWS_TOKEN;
-    if (upstream && token) {
+    if (upstream && token && isAllowedUpstream(upstream)) {
       const headers = new Headers({ Authorization: `Bearer ${token}` });
       if (visitorHash) headers.set("Idempotency-Key", visitorHash);
 
