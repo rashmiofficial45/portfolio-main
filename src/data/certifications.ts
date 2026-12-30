@@ -37,6 +37,13 @@ const cloudCertifications: Certification[] = [
     artwork: "claude-architect-professional",
   },
   {
+    title: "Claude Certified Developer - Professional",
+    issuer: "Anthropic",
+    issuedOn: "2026-12-29",
+    href: "https://www.credly.com/badges/e9c40df9-2c6d-4a3c-8da1-8fadd7c6544f/public_url",
+    artwork: "claude-developer-professional",
+  },
+  {
     title: "Claude Certified Architect - Foundations",
     issuer: "Anthropic",
     issuedOn: "2026-11-04",
