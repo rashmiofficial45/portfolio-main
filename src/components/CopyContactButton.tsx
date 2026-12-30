@@ -2,6 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { triggerHaptic } from "@/lib/haptics";
 
 type CopyContactButtonProps = {
   label: string;
@@ -20,9 +21,11 @@ export default function CopyContactButton({ label, value }: CopyContactButtonPro
 
     try {
       await navigator.clipboard.writeText(value);
+      triggerHaptic("success");
       setFeedback("copied");
       resetTimer.current = setTimeout(() => setFeedback("idle"), 2400);
     } catch {
+      triggerHaptic("selection");
       setFeedback("blocked");
     }
   }

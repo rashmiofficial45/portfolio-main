@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import PortfolioHaptics from "@/components/PortfolioHaptics";
 
 /** Pass the current route on subpages so navigation and the homepage view counter stay in sync. */
 export default function PortfolioLayout({
@@ -22,6 +23,7 @@ export default function PortfolioLayout({
         </main>
         <Footer showViewCount={currentPage === "/"} />
       </div>
+      <PortfolioHaptics />
     </div>
   );
 }
