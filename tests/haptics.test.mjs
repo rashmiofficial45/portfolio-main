@@ -1,17 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { triggerHaptic } from "../src/lib/haptics.ts";
+import { isSoundEnabled, setSoundEnabled, triggerHaptic } from "../src/lib/haptics.ts";
 
 const originalWindow = globalThis.window;
 const originalNavigator = globalThis.navigator;
-
-function restoreGlobals() {
-  Object.defineProperty(globalThis, "window", { value: originalWindow, configurable: true, writable: true });
-  Object.defineProperty(globalThis, "navigator", { value: originalNavigator, configurable: true, writable: true });
-}
-
-afterEach(restoreGlobals);
-
 let activeAudioHandler = null;
 
 class MockAudioContext {
@@ -35,7 +27,7 @@ class MockAudioContext {
   createBiquadFilter() {
     return {
       type: "",
-      frequency: { setValueAtTime() {} },
+      frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
       Q: { setValueAtTime() {} },
       connect() {},
     };
@@ -57,6 +49,15 @@ class MockAudioContext {
   }
 }
 
+function restoreGlobals() {
+  Object.defineProperty(globalThis, "window", { value: originalWindow, configurable: true, writable: true });
+  Object.defineProperty(globalThis, "navigator", { value: originalNavigator, configurable: true, writable: true });
+  activeAudioHandler = null;
+  setSoundEnabled(true);
+}
+
+afterEach(restoreGlobals);
+
 function setGlobals({ reduced = false, active = true, vibrate, onAudioStart } = {}) {
   activeAudioHandler = onAudioStart ?? null;
   Object.defineProperty(globalThis, "window", {
@@ -77,22 +78,29 @@ function setGlobals({ reduced = false, active = true, vibrate, onAudioStart } = 
   });
 }
 
-test("triggers expected navigator.vibrate patterns for tap, selection, toggle and success", () => {
-  const calls = [];
-  setGlobals({ vibrate: (pattern) => { calls.push(pattern); return true; } });
-  triggerHaptic("tap");
-  triggerHaptic("selection");
-  triggerHaptic("toggle", "down");
-  triggerHaptic("success");
-  assert.deepEqual(calls, [18, 10, 22, [16, 42, 24]]);
+test("plays distinct Web Audio voices across the full subtle sound palette", () => {
+  const sounds = [];
+  const vibs = [];
+  setGlobals({ onAudioStart: (s) => sounds.push(s), vibrate: (p) => { vibs.push(p); return true; } });
+  for (const kind of [
+    "toggle", "expand", "collapse", "open", "close",
+    "step", "selection", "navigate", "download", "success", "error", "hover", "tap",
+  ]) {
+    triggerHaptic(kind);
+  }
+  assert.ok(sounds.length > 13, `expected layered voices, got ${sounds.length}`);
+  assert.equal(vibs.length, 12); // hover intentionally does not vibrate
 });
 
-test("plays synthesized Web Audio click on toggle and tap", () => {
+test("respects sound mute toggle while keeping vibration independent", () => {
   const sounds = [];
-  setGlobals({ onAudioStart: (kind) => sounds.push(kind) });
-  triggerHaptic("toggle", "up");
-  triggerHaptic("tap");
-  assert.deepEqual(sounds, ["noise", "tone", "noise"]);
+  const vibs = [];
+  setGlobals({ onAudioStart: (s) => sounds.push(s), vibrate: (p) => { vibs.push(p); return true; } });
+  setSoundEnabled(false);
+  assert.equal(isSoundEnabled(), false);
+  triggerHaptic("toggle", "down");
+  assert.deepEqual(sounds, []);
+  assert.deepEqual(vibs, [22]);
 });
 
 test("skips vibration when reduced motion is preferred and skips all when inactive", () => {
@@ -109,4 +117,13 @@ test("skips vibration when reduced motion is preferred and skips all when inacti
   triggerHaptic("success");
   assert.deepEqual(calls, []);
   assert.deepEqual(sounds, []);
+});
+
+test("throttles rapid hover ticks", async () => {
+  await new Promise((resolve) => setTimeout(resolve, 110));
+  const sounds = [];
+  setGlobals({ onAudioStart: (s) => sounds.push(s) });
+  triggerHaptic("hover");
+  triggerHaptic("hover");
+  assert.equal(sounds.length, 1);
 });

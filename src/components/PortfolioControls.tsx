@@ -7,9 +7,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import PortfolioSearch, { type SectionSearchLink } from "@/components/PortfolioSearch";
 import ThemeToggle from "@/components/ThemeToggle";
-import { triggerHaptic } from "@/lib/haptics";
+import { setSoundEnabled as applySoundEnabled, triggerHaptic } from "@/lib/haptics";
 
 const shortcutStorageKey = "portfolio-theme-shortcut";
+const soundStorageKey = "portfolio-sound";
 
 export default function PortfolioControls({ sectionLinks }: { sectionLinks: SectionSearchLink[] }) {
   const { resolvedTheme, setTheme } = useTheme();
@@ -17,12 +18,16 @@ export default function PortfolioControls({ sectionLinks }: { sectionLinks: Sect
   const [fadeLayer, animate] = useAnimate<HTMLSpanElement>();
   const fading = useRef(false);
   const [shortcutEnabled, setShortcutEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabledState] = useState(true);
 
   useEffect(() => {
     try {
       setShortcutEnabled(localStorage.getItem(shortcutStorageKey) !== "off");
+      const savedSound = localStorage.getItem(soundStorageKey) !== "off";
+      setSoundEnabledState(savedSound);
+      applySoundEnabled(savedSound);
     } catch {
-      // The shortcut remains available when storage is blocked.
+      // Preferences keep their defaults when storage is blocked.
     }
   }, []);
 
@@ -31,6 +36,19 @@ export default function PortfolioControls({ sectionLinks }: { sectionLinks: Sect
     setShortcutEnabled(enabled);
     try {
       localStorage.setItem(shortcutStorageKey, enabled ? "on" : "off");
+    } catch {
+      // The preference still applies for the current page.
+    }
+  }
+
+  function toggleSound() {
+    const enabled = !soundEnabled;
+    if (!enabled) triggerHaptic("close");
+    setSoundEnabledState(enabled);
+    applySoundEnabled(enabled);
+    if (enabled) triggerHaptic("open");
+    try {
+      localStorage.setItem(soundStorageKey, enabled ? "on" : "off");
     } catch {
       // The preference still applies for the current page.
     }
@@ -90,6 +108,8 @@ export default function PortfolioControls({ sectionLinks }: { sectionLinks: Sect
         onToggleTheme={toggleTheme}
         shortcutEnabled={shortcutEnabled}
         onToggleShortcut={toggleShortcut}
+        soundEnabled={soundEnabled}
+        onToggleSound={toggleSound}
       />
       <ThemeToggle onToggle={toggleTheme} shortcutEnabled={shortcutEnabled} />
       <span ref={fadeLayer} className="theme-fade" aria-hidden="true" />

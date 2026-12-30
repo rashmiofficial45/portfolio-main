@@ -7,6 +7,7 @@ import { animate } from "motion/mini";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import type { ActivityDay } from "@/lib/github-activity";
+import { triggerHaptic } from "@/lib/haptics";
 
 const shortDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 const fullDate = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" });
@@ -206,6 +207,7 @@ export default function ActivityDatePicker({
       setDirection(0);
       setOpen(true);
     });
+    triggerHaptic("open");
     dialog.current.showModal();
     const opensAbove = positionCalendar(dialog.current, trigger.current);
     focusDay(selectedIndex);
@@ -240,7 +242,10 @@ export default function ActivityDatePicker({
 
   function moveMonth(direction: number) {
     const next = monthIndex + direction;
-    if (next >= 0 && next < monthStarts.length) moveCursor(indexForMonth(next));
+    if (next >= 0 && next < monthStarts.length) {
+      triggerHaptic("step");
+      moveCursor(indexForMonth(next));
+    }
   }
 
   function navigateDays(event: KeyboardEvent<HTMLDivElement>) {
@@ -384,7 +389,7 @@ export default function ActivityDatePicker({
           </div>
           <div className="activity-calendar-footer">
             <button type="button" className="activity-calendar-latest" onClick={() => selectAndClose(lastIndex)}>Latest date</button>
-            <button type="button" className="activity-calendar-close" aria-label="Close calendar" onClick={() => dialog.current?.close()}>
+            <button type="button" className="activity-calendar-close" aria-label="Close calendar" onClick={() => { triggerHaptic("close"); dialog.current?.close(); }}>
               <X size={16} aria-hidden="true" />
             </button>
           </div>

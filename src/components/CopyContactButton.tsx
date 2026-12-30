@@ -25,7 +25,7 @@ export default function CopyContactButton({ label, value }: CopyContactButtonPro
       setFeedback("copied");
       resetTimer.current = setTimeout(() => setFeedback("idle"), 2400);
     } catch {
-      triggerHaptic("selection");
+      triggerHaptic("error");
       setFeedback("blocked");
     }
   }

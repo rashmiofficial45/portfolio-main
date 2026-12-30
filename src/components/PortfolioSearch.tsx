@@ -1,12 +1,13 @@
 "use client";
 
 import {
-  ArrowUpRight, ChevronRight, Download, Github, Keyboard, Linkedin, Moon, Search, X,
+  ArrowUpRight, ChevronRight, Download, Github, Keyboard, Linkedin, Moon, Search, Volume2, VolumeX, X,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useHomePageReturn } from "@/components/HomePageLink";
 import { githubProfileUrl, linkedInProfileUrl, resume } from "@/data/profile";
+import { triggerHaptic } from "@/lib/haptics";
 
 type CommandLabel = {
   label: string;
@@ -54,9 +55,13 @@ type PortfolioSearchProps = {
   onToggleTheme: () => void;
   shortcutEnabled: boolean;
   onToggleShortcut: () => void;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
 };
 
-export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutEnabled, onToggleShortcut }: PortfolioSearchProps) {
+export default function PortfolioSearch({
+  sectionLinks, onToggleTheme, shortcutEnabled, onToggleShortcut, soundEnabled, onToggleSound,
+}: PortfolioSearchProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const rememberPosition = useHomePageReturn(trigger, "search");
@@ -71,6 +76,7 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
       commands: [
         { label: "Switch theme", icon: <Moon size={17} aria-hidden="true" />, keywords: "appearance dark light mode", run: onToggleTheme, shortcut: shortcutEnabled ? "D" : undefined },
         { label: "Single-key theme shortcut", icon: <Keyboard size={17} aria-hidden="true" />, keywords: "enable disable keyboard hotkeys", run: onToggleShortcut, pressed: shortcutEnabled },
+        { label: "Sound effects", icon: soundEnabled ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />, keywords: "audio click mute haptics", run: onToggleSound, pressed: soundEnabled },
       ],
     },
   ];
@@ -86,6 +92,7 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
   const closeSearch = useCallback(() => {
     const panel = dialog.current;
     if (!panel?.open) return;
+    triggerHaptic("close");
     panel.close();
     // A shortcut can open the dialog from a section with no focusable opener.
     if (panel.contains(document.activeElement)) trigger.current?.focus({ preventScroll: true });
@@ -103,6 +110,7 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
 
     const openSearch = () => {
       if (!panel.isConnected || panel.open) return;
+      triggerHaptic("open");
       panel.showModal();
       panel.querySelector(".search-results")?.scrollTo(0, 0);
       input.current?.focus();
@@ -168,6 +176,7 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
     event.preventDefault();
     const index = choices.findIndex(choice => choice === document.activeElement);
     const next = event.key === "ArrowDown" ? (index + 1) % choices.length : index < 0 ? choices.length - 1 : index - 1;
+    triggerHaptic("step");
     (choices[next] ?? input.current)?.focus();
   }
 
@@ -264,6 +273,7 @@ export default function PortfolioSearch({ sectionLinks, onToggleTheme, shortcutE
                           aria-pressed={command.pressed}
                           onClick={() => {
                             if (command.pressed === undefined) closeSearch();
+                            else if (command.label !== "Sound effects") triggerHaptic("tap");
                             command.run();
                           }}
                         >

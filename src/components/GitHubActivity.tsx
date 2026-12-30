@@ -6,6 +6,7 @@ import ActivityDatePicker from "@/components/ActivityDatePicker";
 import { githubProfileUrl } from "@/data/profile";
 import { isCalendarRange } from "@/lib/github-calendar";
 import type { ActivityDay } from "@/lib/github-activity";
+import { triggerHaptic } from "@/lib/haptics";
 
 const month = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const date = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
@@ -181,6 +182,7 @@ function GitHubActivityCalendar({ days, savedCalendar }: { days: ActivityDay[]; 
     event.preventDefault();
     const next = event.key === "Home" ? 0 : event.key === "End" ? lastDayIndex :
       Math.max(0, Math.min(lastDayIndex, focusedDay + (offset ?? 0)));
+    triggerHaptic("step");
     revealDay(calendar.current, next)?.focus({ preventScroll: true });
   }
 
