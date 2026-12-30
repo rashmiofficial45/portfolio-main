@@ -1,23 +1,69 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { registerIosHapticTrigger, triggerHaptic } from "../src/lib/haptics.ts";
+import { triggerHaptic } from "../src/lib/haptics.ts";
 
 const originalWindow = globalThis.window;
 const originalNavigator = globalThis.navigator;
-const originalHTMLInputElement = globalThis.HTMLInputElement;
 
 function restoreGlobals() {
   Object.defineProperty(globalThis, "window", { value: originalWindow, configurable: true, writable: true });
   Object.defineProperty(globalThis, "navigator", { value: originalNavigator, configurable: true, writable: true });
-  Object.defineProperty(globalThis, "HTMLInputElement", { value: originalHTMLInputElement, configurable: true, writable: true });
-  registerIosHapticTrigger(null);
 }
 
 afterEach(restoreGlobals);
 
-function setGlobals({ reduced = false, active = true, vibrate, supportsSwitch = false } = {}) {
+let activeAudioHandler = null;
+
+class MockAudioContext {
+  sampleRate = 48000;
+  currentTime = 0;
+  state = "running";
+  destination = {};
+  resume() { return Promise.resolve(); }
+  createBuffer(channels, length) {
+    const data = new Float32Array(length);
+    return { getChannelData: () => data };
+  }
+  createBufferSource() {
+    return {
+      buffer: null,
+      connect() {},
+      start() { activeAudioHandler?.("noise"); },
+      stop() {},
+    };
+  }
+  createBiquadFilter() {
+    return {
+      type: "",
+      frequency: { setValueAtTime() {} },
+      Q: { setValueAtTime() {} },
+      connect() {},
+    };
+  }
+  createOscillator() {
+    return {
+      type: "",
+      frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+      connect() {},
+      start() { activeAudioHandler?.("tone"); },
+      stop() {},
+    };
+  }
+  createGain() {
+    return {
+      gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+      connect() {},
+    };
+  }
+}
+
+function setGlobals({ reduced = false, active = true, vibrate, onAudioStart } = {}) {
+  activeAudioHandler = onAudioStart ?? null;
   Object.defineProperty(globalThis, "window", {
-    value: { matchMedia: () => ({ matches: reduced }) },
+    value: {
+      matchMedia: () => ({ matches: reduced }),
+      AudioContext: onAudioStart ? MockAudioContext : undefined,
+    },
     configurable: true,
     writable: true,
   });
@@ -29,44 +75,38 @@ function setGlobals({ reduced = false, active = true, vibrate, supportsSwitch = 
     configurable: true,
     writable: true,
   });
-  function MockInput() {}
-  if (supportsSwitch) MockInput.prototype.switch = false;
-  Object.defineProperty(globalThis, "HTMLInputElement", {
-    value: MockInput,
-    configurable: true,
-    writable: true,
-  });
 }
 
-test("triggers expected navigator.vibrate patterns for tap, selection and success", () => {
+test("triggers expected navigator.vibrate patterns for tap, selection, toggle and success", () => {
   const calls = [];
   setGlobals({ vibrate: (pattern) => { calls.push(pattern); return true; } });
   triggerHaptic("tap");
   triggerHaptic("selection");
+  triggerHaptic("toggle", "down");
   triggerHaptic("success");
-  assert.deepEqual(calls, [10, 6, [10, 35, 14]]);
+  assert.deepEqual(calls, [18, 10, 22, [16, 42, 24]]);
 });
 
-test("skips haptics when reduced motion is preferred or user activation is absent", () => {
-  const calls = [];
-  setGlobals({ reduced: true, vibrate: (pattern) => { calls.push(pattern); return true; } });
+test("plays synthesized Web Audio click on toggle and tap", () => {
+  const sounds = [];
+  setGlobals({ onAudioStart: (kind) => sounds.push(kind) });
+  triggerHaptic("toggle", "up");
   triggerHaptic("tap");
-  setGlobals({ active: false, vibrate: (pattern) => { calls.push(pattern); return true; } });
+  assert.deepEqual(sounds, ["noise", "tone", "noise"]);
+});
+
+test("skips vibration when reduced motion is preferred and skips all when inactive", () => {
+  const calls = [];
+  const sounds = [];
+  setGlobals({ reduced: true, vibrate: (p) => { calls.push(p); return true; }, onAudioStart: (s) => sounds.push(s) });
+  triggerHaptic("toggle", "down");
+  assert.deepEqual(calls, []);
+  assert.equal(sounds.length, 2);
+
+  calls.length = 0;
+  sounds.length = 0;
+  setGlobals({ active: false, vibrate: (p) => { calls.push(p); return true; }, onAudioStart: (s) => sounds.push(s) });
   triggerHaptic("success");
   assert.deepEqual(calls, []);
-});
-
-test("falls back to iOS switch trigger only when navigator.vibrate is absent", () => {
-  let switchCalls = 0;
-  registerIosHapticTrigger(() => { switchCalls += 1; });
-
-  setGlobals({ supportsSwitch: true });
-  triggerHaptic("tap");
-  assert.equal(switchCalls, 1);
-
-  const vibrateCalls = [];
-  setGlobals({ supportsSwitch: true, vibrate: (p) => { vibrateCalls.push(p); return true; } });
-  triggerHaptic("tap");
-  assert.equal(switchCalls, 1);
-  assert.deepEqual(vibrateCalls, [10]);
+  assert.deepEqual(sounds, []);
 });

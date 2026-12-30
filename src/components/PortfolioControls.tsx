@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import PortfolioSearch, { type SectionSearchLink } from "@/components/PortfolioSearch";
 import ThemeToggle from "@/components/ThemeToggle";
+import { triggerHaptic } from "@/lib/haptics";
 
 const shortcutStorageKey = "portfolio-theme-shortcut";
 
@@ -40,6 +41,7 @@ export default function PortfolioControls({ sectionLinks }: { sectionLinks: Sect
     if (fading.current) return;
 
     const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
+    triggerHaptic("toggle", nextTheme === "light" ? "up" : "down");
     const layer = fadeLayer.current;
     if (reduceMotion || !layer || typeof layer.animate !== "function") {
       setTheme(nextTheme);

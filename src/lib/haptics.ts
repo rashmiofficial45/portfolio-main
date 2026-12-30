@@ -1,19 +1,15 @@
-export type HapticKind = "tap" | "selection" | "success";
+export type HapticKind = "tap" | "selection" | "toggle" | "success";
+export type ToggleDirection = "up" | "down";
 
-const patterns: Record<HapticKind, number | number[]> = {
-  tap: 10,
-  selection: 6,
-  success: [10, 35, 14],
+const vibrationPatterns: Record<HapticKind, number | number[]> = {
+  tap: 18,
+  selection: 10,
+  toggle: 22,
+  success: [16, 42, 24],
 };
 
-type SwitchTrigger = () => void;
-
-let iosSwitchTrigger: SwitchTrigger | null = null;
-
-/** Register the hidden native switch label used for Taptic Engine feedback on iOS Safari 17.4+. */
-export function registerIosHapticTrigger(trigger: SwitchTrigger | null) {
-  iosSwitchTrigger = trigger;
-}
+let audioContext: AudioContext | null = null;
+let noiseBuffer: AudioBuffer | null = null;
 
 function prefersReducedMotion() {
   return typeof window !== "undefined"
@@ -26,29 +22,128 @@ function hasUserActivation() {
   return navigator.userActivation.hasBeenActive;
 }
 
-/**
- * Trigger subtle tactile feedback inside a user gesture:
- * - Uses navigator.vibrate() on Android Chrome/Edge/Firefox.
- * - Falls back to toggling a hidden native <input type="checkbox" switch> label on iOS Safari 17.4+.
- * - No-ops silently when unsupported, inactive, or prefers-reduced-motion is enabled.
- */
-export function triggerHaptic(kind: HapticKind = "tap") {
-  if (prefersReducedMotion() || !hasUserActivation()) return;
+function getAudioContext() {
+  if (typeof window === "undefined") return null;
+  const AudioCtx = window.AudioContext
+    ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
 
-  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-    try {
-      navigator.vibrate(patterns[kind]);
-    } catch {
-      // Ignore platforms that block vibration.
-    }
-    return;
+  if (!audioContext || audioContext.state === "closed") {
+    audioContext = new AudioCtx();
+    noiseBuffer = null;
+  }
+  if (audioContext.state === "suspended") {
+    void audioContext.resume().catch(() => {});
+  }
+  return audioContext;
+}
+
+function getNoiseBuffer(ctx: AudioContext) {
+  if (noiseBuffer) return noiseBuffer;
+  const duration = 0.03;
+  const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const channel = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    // Decay quickly so the transient feels like a crisp mechanical click rather than hiss.
+    channel[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.2);
+  }
+  noiseBuffer = buffer;
+  return buffer;
+}
+
+function playClickTransient(
+  ctx: AudioContext,
+  startTime: number,
+  { frequency, q, gain, duration }: { frequency: number; q: number; gain: number; duration: number },
+) {
+  const source = ctx.createBufferSource();
+  source.buffer = getNoiseBuffer(ctx);
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(frequency, startTime);
+  filter.Q.setValueAtTime(q, startTime);
+
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(gain, startTime);
+  amp.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+  source.connect(filter);
+  filter.connect(amp);
+  amp.connect(ctx.destination);
+  source.start(startTime);
+  source.stop(startTime + duration);
+}
+
+function playBodyTone(
+  ctx: AudioContext,
+  startTime: number,
+  { startFreq, endFreq, gain, duration }: { startFreq: number; endFreq: number; gain: number; duration: number },
+) {
+  const osc = ctx.createOscillator();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(startFreq, startTime);
+  osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+
+  const amp = ctx.createGain();
+  amp.gain.setValueAtTime(gain, startTime);
+  amp.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+  osc.connect(amp);
+  amp.connect(ctx.destination);
+  osc.start(startTime);
+  osc.stop(startTime + duration);
+}
+
+function playSound(kind: HapticKind, direction: ToggleDirection) {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  if (kind === "toggle") {
+    const isUp = direction === "up";
+    playClickTransient(ctx, now, {
+      frequency: isUp ? 2200 : 1450,
+      q: 2.1,
+      gain: 0.22,
+      duration: 0.022,
+    });
+    playBodyTone(ctx, now, {
+      startFreq: isUp ? 210 : 165,
+      endFreq: isUp ? 95 : 70,
+      gain: 0.14,
+      duration: 0.02,
+    });
+  } else if (kind === "success") {
+    playClickTransient(ctx, now, { frequency: 1900, q: 2.4, gain: 0.12, duration: 0.015 });
+    playBodyTone(ctx, now + 0.045, { startFreq: 740, endFreq: 980, gain: 0.06, duration: 0.055 });
+  } else if (kind === "selection") {
+    playClickTransient(ctx, now, { frequency: 2400, q: 2.6, gain: 0.07, duration: 0.01 });
+  } else {
+    playClickTransient(ctx, now, { frequency: 1750, q: 2.3, gain: 0.09, duration: 0.014 });
+  }
+}
+
+/**
+ * Trigger tactile feedback inside a user gesture:
+ * - Synthesizes a subtle Web Audio click across desktop, iOS, and Android (works under media-src 'none').
+ * - Also triggers navigator.vibrate() on supporting Android browsers unless reduced motion is preferred.
+ */
+export function triggerHaptic(kind: HapticKind = "tap", direction: ToggleDirection = "up") {
+  if (!hasUserActivation()) return;
+
+  try {
+    playSound(kind, direction);
+  } catch {
+    // Audio playback is optional enhancement.
   }
 
-  if (typeof HTMLInputElement !== "undefined" && "switch" in HTMLInputElement.prototype && iosSwitchTrigger) {
+  if (!prefersReducedMotion() && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
     try {
-      iosSwitchTrigger();
+      navigator.vibrate(vibrationPatterns[kind]);
     } catch {
-      // Ignore environments that block synthetic switch toggles.
+      // Ignore platforms that block vibration.
     }
   }
 }
