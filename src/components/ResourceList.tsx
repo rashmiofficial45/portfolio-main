@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import HomePageLink from "@/components/HomePageLink";
 import { featuredResources, resourcesPath, type Resource } from "@/data/resources";
 
@@ -14,13 +14,14 @@ export default function ResourceList({
     <ul className={preview ? "resource-list resource-preview" : "resource-list"}>
       {items.map(({ title, source, description, href }) => (
         <li key={href}>
-          <a className="resource-link" href={href} rel="noreferrer">
+          <a className="resource-link" href={href} target="_blank" rel="noopener noreferrer">
             <div>
               <h3>{title}</h3>
               <p className="resource-source">{source}</p>
               {!preview && <p className="resource-description">{description}</p>}
+              <span className="sr-only"> (opens in a new tab)</span>
             </div>
-            <ArrowRight size={preview ? 16 : 17} aria-hidden="true" />
+            <ArrowUpRight size={preview ? 16 : 17} aria-hidden="true" />
           </a>
         </li>
       ))}

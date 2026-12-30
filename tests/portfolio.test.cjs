@@ -528,22 +528,26 @@ test("Back from Resources via search restores open cards, scroll and focus", asy
   assert.equal(await page.locator(".project[open]").count(), 0);
 });
 
-test("Browse resources and reading links stay in the current tab", async t => {
+test("Browse resources stays in the current tab and reading links open in a new tab", async t => {
   const page = await open(t);
   const cards = page.locator(".resource-link");
-  assert.ok(await cards.count() > 0);
-  assert.equal(await page.locator(".resource-link[target]").count(), 0);
+  const previewCount = await cards.count();
+  assert.ok(previewCount > 0);
+  assert.equal(await page.locator('.resource-link[target="_blank"]').count(), previewCount);
   await page.locator(".resources-browse").click();
   await page.waitForURL(baseURL + "/resources");
-  assert.equal(await page.locator(".resource-link[target]").count(), 0);
+  const libraryCount = await cards.count();
+  assert.ok(libraryCount >= previewCount);
+  assert.equal(await page.locator('.resource-link[target="_blank"]').count(), libraryCount);
+  const rels = await cards.evaluateAll(links => links.map(link => link.getAttribute("rel") ?? ""));
+  assert.ok(rels.every(rel => /\bnoopener\b/.test(rel) && /\bnoreferrer\b/.test(rel)));
   const article = await cards.first().getAttribute("href");
-  // Exercise real browser navigation without relying on a third-party site.
-  await page.route(article, route => route.fulfill({ contentType: "text/plain", body: "Test article" }));
-  await cards.first().click();
-  await page.waitForURL(article);
-  assert.equal(page.context().pages().length, 1);
-  await page.goBack();
-  await page.waitForURL(baseURL + "/resources");
+  // Exercise real popup navigation without relying on a third-party site.
+  await page.context().route(article, route => route.fulfill({ contentType: "text/plain", body: "Test article" }));
+  const [popup] = await Promise.all([page.waitForEvent("popup"), cards.first().click()]);
+  await popup.waitForURL(article);
+  assert.equal(page.url(), baseURL + "/resources");
+  await popup.close();
   await page.goBack();
   await page.waitForURL(baseURL + "/");
   assert.equal(page.context().pages().length, 1);
