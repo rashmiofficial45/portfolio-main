@@ -11,7 +11,11 @@ const widths = [280, 320, 375, 390, 430, 621, 768, 1024, 1440];
 let browser;
 
 before(async () => {
-  browser = await engine.launch({ channel: engine === chromium ? process.env.PLAYWRIGHT_CHANNEL : undefined });
+  browser = await engine.launch(engine === chromium ? {
+    channel: process.env.PLAYWRIGHT_CHANNEL,
+    // Linux font hinting rounds glyph widths, which wraps text that fits on phones and Macs.
+    args: ["--font-render-hinting=none"],
+  } : {});
 });
 after(() => browser?.close());
 
