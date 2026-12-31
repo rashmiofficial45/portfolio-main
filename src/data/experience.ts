@@ -36,11 +36,11 @@ export const experience: readonly ExperienceEntry[] = [
         achievements: [
           {
             area: "Sign-in and access",
-            detail: "I integrated single sign-on and tailored the available actions to each user’s role.",
+            detail: "I integrated single sign-on and role-based access, so patients, clinicians and administrators each see only the actions their role allows.",
           },
           {
             area: "Live dashboards",
-            detail: "I combined REST responses with WebSocket updates across three dashboards. I used React Query to cache data and display edits while the server confirmed them.",
+            detail: "I combined REST responses with WebSocket updates across three dashboards, so teams see changes without refreshing. React Query caches the data and shows edits immediately while the server confirms them.",
           },
           {
             area: "Shared components",
@@ -48,7 +48,7 @@ export const experience: readonly ExperienceEntry[] = [
           },
           {
             area: "API performance",
-            detail: "I cached repeated API responses in Redis and indexed the MongoDB fields used in frequent queries.",
+            detail: "I cached repeated API responses in Redis and indexed the MongoDB fields used in frequent queries, reducing repeated database work.",
           },
           {
             area: "Release checks",
