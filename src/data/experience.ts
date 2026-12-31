@@ -29,8 +29,8 @@ export const experience: readonly ExperienceEntry[] = [
     brand: { logo: "/stack-icons/accenture.svg", hoverColor: "#a100ff", offset: "1px" },
     roles: [
       {
-        id: "associate-software-engineer",
-        title: "Associate Software Engineer",
+        id: "infra-managed-service-analyst",
+        title: "Infra Managed Service Analyst",
         startDate: "2023-07",
         overview: "I work on a healthcare application for patients, clinicians and administrators.",
         achievements: [
