@@ -1,9 +1,19 @@
+import { experience } from "./experience";
+
+/** Count completed years since the first role, so the figure stays correct without edits. */
+function completedYears(start: string, now = new Date()) {
+  const [year, month] = start.split("-").map(Number);
+  return now.getUTCFullYear() - year - (now.getUTCMonth() + 1 < month ? 1 : 0);
+}
+
+const careerStart = experience.flatMap(({ roles }) => roles.map(role => role.startDate)).sort()[0];
+
 export const profile = {
   name: "Rashmi Ranjan Parija",
   initials: "RP",
   role: "Full-stack developer",
   specialties: "React, TypeScript & Next.js",
-  experience: "3+ years of experience",
+  experience: `${completedYears(careerStart)}+ years of experience`,
   location: "Bhubaneswar, India",
   phone: {
     value: "+916370984679",
