@@ -206,7 +206,8 @@ test("project badges stay uniform and align with their explanations", async t =>
       const text = badge.closest("dt").nextElementSibling.getBoundingClientRect();
       return {
         name: badge.innerText,
-        size: [box.width, box.height],
+        // Firefox reports tiny floating-point differences that depend on page position.
+        size: [box.width, box.height].map(value => Math.round(value * 100) / 100),
         fits: label.getClientRects().length === 1 && badge.scrollWidth <= badge.clientWidth,
         centered: Math.abs(box.top + box.height / 2 - text.top - text.height / 2) < 1,
         stacked: text.top >= box.bottom && Math.abs(text.left - box.left) < 1,
