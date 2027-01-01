@@ -28,16 +28,10 @@ async function open(t, path = "/", width = 390, { beforeNavigate, hasTouch = fal
     await page.close();
     assert.deepEqual(errors, []);
   });
-  // Browser checks must never add visits to the portfolio counter.
-  await page.route("**/api/views", route => route.fulfill({ json: { views: 1 } }));
   await beforeNavigate?.(page);
   const response = await page.goto(path);
   assert.equal(response.status(), 200);
   await page.evaluate(() => document.fonts.ready);
-  // Keyboard shortcuts attach during hydration, which can finish after the load event.
-  if (path === "/" && !beforeNavigate) {
-    await page.locator(".portfolio-views").filter({ hasText: "1 view" }).waitFor();
-  }
   return page;
 }
 
@@ -782,7 +776,7 @@ test("activity tooltip remains readable beneath the sticky header", async t => {
   const page = await open(t, "/", 1280, {
     beforeNavigate: p => p.route("**/api/github-activity", route => route.fulfill({ status: 503 })),
   });
-  await page.locator(".portfolio-views").filter({ hasText: "1 view" }).waitFor();
+  await page.locator("footer#portfolio-footer").waitFor();
   const cell = page.locator('button.calendar-day[data-day="0"]');
   await cell.evaluate(el => window.scrollTo({ top: scrollY + el.getBoundingClientRect().top - 100, behavior: "instant" }));
   await cell.hover();
@@ -888,45 +882,6 @@ test("contact copy handles denied access, retry and the correct email and phone 
   }
   assert.equal(await page.locator(".contact-copy-message").count(), 0);
   assert.deepEqual(await page.evaluate(() => window.copiedValues), expected);
-});
-
-test("invalid saved visitor data recovers and refreshing only reads the counter", async t => {
-  const requests = [];
-  const page = await open(t, "/", 390, {
-    beforeNavigate: async p => {
-      await p.addInitScript(() => {
-        if (!localStorage.getItem("portfolio-visitor")) localStorage.setItem("portfolio-visitor", "invalid");
-      });
-      await p.route("**/api/views", route => {
-        const req = route.request();
-        const id = req.headers()["idempotency-key"];
-        requests.push(req.method());
-        if (req.method() === "POST" && !/^[0-9a-f-]{36}$/.test(id)) return route.fulfill({ status: 400 });
-        return route.fulfill({ json: { views: 1234 } });
-      });
-    },
-  });
-  const counter = page.locator(".portfolio-views");
-  await counter.filter({ hasText: "1,234 views" }).waitFor();
-  await page.reload();
-  await counter.filter({ hasText: "1,234 views" }).waitFor();
-  assert.deepEqual(requests, ["POST", "GET"]);
-});
-
-test("a malformed counter response cannot claim a successful visit", async t => {
-  const requests = [];
-  const page = await open(t, "/", 390, {
-    beforeNavigate: p => p.route("**/api/views", route => {
-      requests.push(route.request().method());
-      return route.fulfill({ json: requests.length === 1 ? {} : { views: 1 } });
-    }),
-  });
-  await page.waitForLoadState("networkidle");
-  assert.equal(await page.evaluate(() => localStorage.getItem("portfolio-visitor-recorded")), null);
-  assert.doesNotMatch(await page.locator(".portfolio-views").innerText(), /NaN/);
-  await page.reload();
-  await page.locator(".portfolio-views").filter({ hasText: "1 view" }).waitFor();
-  assert.deepEqual(requests, ["POST", "POST"]);
 });
 
 test("date picker advances once per wheel gesture and follows swipe direction", async t => {

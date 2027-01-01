@@ -3,7 +3,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import PortfolioHaptics from "@/components/PortfolioHaptics";
 
-/** Pass the current route on subpages so navigation and the homepage view counter stay in sync. */
+/** Pass the current route on subpages so navigation stays in sync. */
 export default function PortfolioLayout({
   children,
   currentPage = "/",
@@ -21,7 +21,7 @@ export default function PortfolioLayout({
           {/* Place shared in-frame content before or after children to surround every page. */}
           {children}
         </main>
-        <Footer showViewCount={currentPage === "/"} />
+        <Footer />
       </div>
       <PortfolioHaptics />
     </div>
